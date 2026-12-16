@@ -5,748 +5,586 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Звёздочка — учёт сборов и расходов</title>
 <style>
-:root{
-  --bg:#f6f3ec; --card:#ffffff; --ink:#2b2b2b; --muted:#7a746a;
-  --accent:#e8833a; --accent-dark:#c96a24; --green:#3e9e5c; --green-bg:#e2f3e8;
-  --red:#d0533f; --red-bg:#fbe6e2; --line:#e6e0d4;
-}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"PT Sans",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
-header{background:linear-gradient(135deg,#f7a24b,#e8833a);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-header h1{font-size:22px;display:flex;align-items:center;gap:10px}
-header .star{width:28px;height:28px;flex:none}
-.badge{background:rgba(255,255,255,.22);padding:6px 14px;border-radius:20px;font-size:15px;white-space:nowrap}
-.badge b{font-size:16px}
-.badge.cloud{cursor:pointer;border:1px solid rgba(255,255,255,.4)}
-.badge.cloud.ok{background:#2c7a48}
-.badge.cloud.busy{background:rgba(255,255,255,.35)}
-.badge.cloud.err{background:#a5301f}
-.hbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.hbtn{font:inherit;font-size:15px;font-weight:700;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.18);color:#fff;padding:7px 16px;border-radius:20px;cursor:pointer;transition:.18s;white-space:nowrap}
-.hbtn:hover{background:rgba(255,255,255,.32)}
-#bSend.sending{opacity:.7;cursor:wait}
-#bSend.done{background:#2c7a48;border-color:#2c7a48}
-main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-nav button{border:1px solid var(--line);background:#fff;padding:9px 18px;border-radius:10px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;transition:.18s}
-nav button:hover{border-color:var(--accent);color:var(--accent-dark)}
-nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-body:not(.admin) .admonly{display:none!important}
-.panel{display:none}
-.panel.on{display:block;animation:rise .35s ease}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
-.bar button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--green-bg);color:#256b3c;transition:.18s}
-.bar button:hover{background:#cfe8d8}
-.bar button.warn{background:var(--red-bg);color:#9a3322}
-.bar button.orange{background:#fde8d2;color:var(--accent-dark)}
-.bar button:hover{transform:translateY(-1px)}
-.search{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:190px;background:#fff}
-.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;min-width:640px}
-th,td{border:1px solid var(--line);padding:8px 10px;text-align:center;white-space:nowrap}
-th{background:#fbf8f1;font-size:14px}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:#f6f1ea;color:#3a2e24}
+header{background:linear-gradient(135deg,#ff9a2a,#ff6a00);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:20px;flex:1;min-width:220px;font-weight:700}
+.badge{background:rgba(255,255,255,.22);padding:6px 14px;border-radius:20px;font-size:14px;white-space:nowrap}
+.badge.click{cursor:pointer}
+.badge.err{background:#c0392b;cursor:pointer}
+.badge.pend{background:#b45f06;cursor:pointer}
+nav{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.tab{padding:8px 18px;border-radius:10px;border:none;background:#fff;cursor:pointer;font-size:15px;color:#6b5b4a}
+.tab.on{background:#ff7a00;color:#fff;font-weight:600}
+main{padding:0 20px 50px;max-width:1100px;margin:0 auto}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.btn{padding:9px 16px;border:none;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);color:#3a2e24}
+.btn.gr{background:#2e9e5b;color:#fff}
+.btn.rd{background:#e74c3c;color:#fff}
+.btn.or{background:#ff7a00;color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+input,select{padding:9px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#fff}
+.scroll{overflow-x:auto;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+table{border-collapse:collapse;width:100%;background:#fff}
+th{background:#fff3e6;padding:10px 8px;font-size:13px;white-space:nowrap}
 th.colh{cursor:pointer}
-th.colh:hover{background:#f3ecdc}
-.mini{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--accent);background:#fff;color:var(--accent-dark);border-radius:8px;padding:2px 8px;cursor:pointer;margin-left:6px}
-.mini:hover{background:#fde8d2}
-td.name{text-align:left;font-weight:700;position:sticky;left:0;background:#fff;min-width:170px}
-th.nameh{text-align:left;min-width:170px}
-td.pay{cursor:pointer;transition:.15s;font-variant-numeric:tabular-nums}
-td.pay:hover{outline:2px solid var(--accent);outline-offset:-2px}
-td.paid{background:var(--green-bg);color:#1f6b38;font-weight:700}
-td.part{background:#fff4d6;color:#8a6d1a;font-weight:700}
-td.debt{color:var(--red);font-weight:700}
-td.over{color:var(--green);font-weight:700}
-td.tot{font-weight:700;background:#fbf8f1}
-tfoot td{background:#f0ead9;font-weight:700}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.card .lbl{color:var(--muted);font-size:14px}
-.card .val{font-size:26px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
-.card.green .val{color:var(--green)}
-.card.red .val{color:var(--red)}
-.card.orange .val{color:var(--accent-dark)}
-.pbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:18px}
-.pbar .lbl{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:6px}
-.pbar .track{height:14px;background:#f0ead9;border-radius:8px;overflow:hidden}
-.pbar .fill{height:100%;background:linear-gradient(90deg,#5cb877,#3e9e5c);border-radius:8px;transition:width .5s ease}
-.catrow{display:flex;align-items:center;gap:10px;margin:8px 0}
-.catrow .cn{width:120px;flex:none;font-size:15px}
-.catrow .ct{flex:1;height:18px;background:#f0ead9;border-radius:9px;overflow:hidden}
-.catrow .cf{height:100%;border-radius:9px;transition:width .5s ease}
-.catrow .cs{width:90px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px}
-.exp-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line)}
-.exp-row:last-child{border-bottom:none}
-.exp-row .n{flex:1;min-width:120px}
-.exp-row .c{font-size:13px;color:var(--muted);background:#f6f1e4;border-radius:12px;padding:2px 10px;white-space:nowrap}
-.exp-row .d{width:92px;color:var(--muted);font-size:14px}
-.exp-row .a{width:90px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-.exp-row .b{width:130px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
-.exp-row .tools{display:flex;gap:6px;flex:none}
-.del,.edt{border:none;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;flex:none;font-size:14px}
-.del{background:var(--red-bg);color:var(--red)}
-.del:hover{background:#f3cdc5}
-.edt{background:#eef2fb;color:#3a5fb0}
-.edt:hover{background:#dbe3f5}
-form.add{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto auto;gap:8px;margin:0 0 14px}
-input,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
-form.add button, .fab{font:inherit;font-weight:700;border:none;border-radius:10px;padding:9px 18px;background:var(--accent);color:#fff;cursor:pointer;transition:.18s}
-form.add button:hover,.fab:hover{background:var(--accent-dark)}
-.fab.ghost{background:#efe9db;color:var(--ink)}
-@media(max-width:760px){form.add{grid-template-columns:1fr 1fr}form.add button{grid-column:1/-1}}
-h2{font-size:19px;margin:0 0 12px}
-.hint{color:var(--muted);font-size:14px;margin:10px 0 14px}
-ul.kids{list-style:none;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}
-ul.kids li{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
-ul.kids li:last-child{border-bottom:none}
-.admbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
-.admbox h3{font-size:16px;margin-bottom:8px}
-.admbox .hint{margin:6px 0 10px}
-.admbox button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;background:var(--green-bg);color:#256b3c;margin:2px 6px 2px 0;transition:.15s}
-.admbox button:hover{background:#cfe8d8}
-.admbox button.warn{background:var(--red-bg);color:#9a3322}
-.admbox button.orange{background:#fde8d2;color:var(--accent-dark)}
-.admbox input{margin:2px 0}
-.logline{font-size:14px;padding:6px 8px;border-bottom:1px solid var(--line);display:flex;gap:12px}
-.logline:last-child{border-bottom:none}
-.logline .t{color:var(--muted);flex:none}
-.diag{font-size:14px;background:#fdf7e8;border:1px solid #ecdcae;border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-line}
-.overlay{position:fixed;inset:0;background:rgba(43,43,43,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
-.overlay.on{display:flex}
-.ovbox{background:#fff;border-radius:14px;padding:22px 24px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.ovbox h3{margin-bottom:10px}
-.ovbox .row{display:flex;gap:8px;margin-top:12px}
-.ovbox button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:9px 16px;cursor:pointer}
-.ovbox .ok{background:var(--accent);color:#fff}
-.ovbox .no{background:#efe9db;color:var(--ink)}
-.ovbox input{width:100%}
-.ovmsg{color:var(--red);font-size:14px;margin-top:8px;min-height:18px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:10px 20px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:.3s;z-index:30;max-width:90vw}
-.toast.show{opacity:.95}
-@media print{
- header .badge,header .hbtns,nav,.bar,form.add,.del,.edt{display:none!important}
- .panel{display:block!important}
- body{background:#fff}
- .wrap{border:none;overflow:visible}
-}
+th.colh:hover{background:#ffe7c9}
+td{padding:9px 10px;border-top:1px solid #f0e6da;font-size:14px;text-align:center;white-space:nowrap}
+td.name{text-align:left;font-weight:600}
+th.name{text-align:left}
+td.cell{cursor:pointer}
+td.cell.has{background:#eaf7ee;font-weight:700}
+td.cell.zero{color:#c9beb2}
+td.bal{background:#f7f3ec;font-weight:700}
+.red{color:#c0392b;font-weight:700}
+.grn{color:#2e9e5b;font-weight:700}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 18px}
+.card{flex:1;min-width:150px;background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.card .v{font-size:22px;font-weight:700;color:#ff7a00;margin-top:5px}
+.card .t{font-size:13px;color:#8a7a6a}
+.prog{height:14px;background:#eee3d5;border-radius:8px;overflow:hidden;margin:8px 0 20px}
+.prog>div{height:100%;background:#2e9e5b;border-radius:8px;transition:.4s}
+h3.sec{margin:20px 0 10px;font-size:16px}
+.catrow{display:flex;align-items:center;gap:10px;margin:7px 0}
+.catrow .cn{width:110px;font-size:14px}
+.catrow .cb{flex:1;height:12px;background:#eee3d5;border-radius:6px;overflow:hidden}
+.catrow .cb>div{height:100%;background:#ff7a00;border-radius:6px}
+.catrow .cv{width:100px;text-align:right;font-size:13px;font-weight:600}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:92%;z-index:60}
+#toast.show{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal.show{display:flex}
+.mbox{background:#fff;border-radius:14px;padding:22px;max-width:430px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.25);max-height:85vh;overflow-y:auto}
+.mbox h3{margin-bottom:6px}
+.mbox label{display:block;font-size:13px;margin:12px 0 4px;color:#6b5b4a}
+.mbox input,.mbox select{width:100%}
+.mrow{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.hint{font-size:13px;color:#8a7a6a;margin:8px 0}
+.hintbox{background:#fff6ec;border:1px solid #ffe0b8;border-radius:10px;padding:10px 14px;font-size:13.5px;margin:10px 0;line-height:1.5}
+details{background:#fff;border-radius:12px;padding:12px 16px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+summary{cursor:pointer;font-weight:600}
+.jr{font-size:12.5px;color:#6b5b4a;padding:5px 0;border-bottom:1px solid #f0e6da}
+.jr b{color:#3a2e24}
+.mini{padding:3px 10px;font-size:12px;border-radius:7px}
+.del{color:#c0392b;cursor:pointer;padding:3px 8px}
+.edit{cursor:pointer;padding:3px 8px}
+.okrow{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:6px 0}
+#fup{display:none}
+@media(max-width:640px){h1{font-size:16px}.card .v{font-size:18px}.badge{font-size:12px;padding:5px 10px}}
 </style>
 </head>
 <body>
 <header>
- <h1><svg class="star" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 16.9 6.1 20.2l1.3-6.6L2.5 9l6.6-.8z"/></svg>Звёздочка — учёт группы</h1>
- <div class="badge">Остаток: <b id="hBal">0</b> ₽</div>
- <div class="badge">Собрано: <b id="hCol">0</b> ₽</div>
- <div class="badge">Потрачено: <b id="hExp">0</b> ₽</div>
- <div class="badge cloud" id="hCloud" title="Состояние облачной базы"></div>
- <div class="hbtns">
-  <button class="hbtn" id="bRefresh">Обновить</button>
-  <button class="hbtn admonly" id="bSend">Отправить сейчас</button>
-  <button class="hbtn" id="bLogin">Вход</button>
-  <button class="hbtn admonly" id="bLogout">Выйти</button>
- </div>
+  <h1>⭐ Звёздочка — учёт группы</h1>
+  <span class="badge" id="bBal"></span>
+  <span class="badge" id="bCol"></span>
+  <span class="badge" id="bExp"></span>
+  <span class="badge click" id="bCloud" onclick="cloudBadgeClick()"></span>
+  <span style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" onclick="cloudPull(true)">Обновить</button>
+    <button class="btn" id="btnPush" onclick="pushNow(true)">Отправить сейчас</button>
+    <button class="btn" id="btnInOut" onclick="admin? logout() : showLogin()"></button>
+  </span>
 </header>
-<main>
-<nav>
- <button data-t="pay" class="on">Сборы</button>
- <button data-t="exp">Расходы</button>
- <button data-t="sum">Итоги</button>
- <button data-t="kids" class="admonly">Дети</button>
- <button data-t="adm" class="admonly">Админ</button>
-</nav>
-
-<section class="panel on" id="p-pay">
- <div class="bar">
-  <button id="bNewDate" class="admonly">+ Новый сбор</button>
-  <button id="bStd" class="admonly">Сумма сбора по умолчанию: <span id="stdV">500</span> ₽</button>
-  <button class="orange" id="bCsv1">Скачать сборы (CSV)</button>
-  <button class="orange" id="bCsv2">Скачать расходы (CSV)</button>
-  <button class="warn admonly" id="bReset">Сбросить всё</button>
- </div>
- <input class="search" id="qPay" placeholder="Поиск по имени…">
- <p class="hint">Нажмите на пустую клетку — запишется сумма сбора. Нажмите на заполненную — откроется окно исправления. Клик по заголовку сбора (в админке) — изменить дату, сумму или удалить сбор.</p>
- <div class="wrap"><table id="tPay"></table></div>
-</section>
-
-<section class="panel" id="p-exp">
- <h2>Расходы группы</h2>
- <p class="hint">Остаток считается сам: собранное минус все покупки сверху вниз.</p>
- <form class="add admonly" id="fExp">
-  <input id="eName" placeholder="На что потратили" required>
-  <input id="eDate" type="date" required>
-  <input id="eSum" type="number" min="1" placeholder="Сумма, ₽" required>
-  <select id="eCat"></select>
-  <button type="submit" id="eBtn">Добавить</button>
-  <button type="button" class="fab ghost" id="eCancel" style="display:none">Отменить правку</button>
- </form>
- <div class="wrap"><table id="tExp" style="min-width:560px"></table></div>
-</section>
-
-<section class="panel" id="p-sum">
- <div class="cards">
-  <div class="card orange"><div class="lbl">Собрано всего</div><div class="val" id="sCol"></div></div>
-  <div class="card red"><div class="lbl">Потрачено</div><div class="val" id="sExp"></div></div>
-  <div class="card green"><div class="lbl">Остаток в кассе</div><div class="val" id="sBal"></div></div>
-  <div class="card"><div class="lbl">Планируется собрать</div><div class="val" id="sPlan"></div></div>
- </div>
- <div class="pbar"><div class="lbl"><span>Прогресс сбора</span><span id="pbTxt"></span></div><div class="track"><div class="fill" id="pbFill"></div></div></div>
- <h2>Куда уходят деньги</h2>
- <div id="cats" style="max-width:560px"></div>
- <div class="admonly" id="debtBlock">
-  <h2 style="margin-top:22px">Дети и долги</h2>
-  <label style="font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="chAll"> показывать всех (не только должников)</label>
-  <div class="wrap"><table id="tSum" style="min-width:560px"></table></div>
- </div>
-</section>
-
-<section class="panel" id="p-kids">
- <div class="bar">
-  <form id="fKid" style="display:flex;gap:8px;flex-wrap:wrap">
-   <input id="kName" placeholder="Имя ребёнка" required style="min-width:200px">
-   <button type="submit">+ Добавить ребёнка</button>
-  </form>
- </div>
- <ul class="kids" id="lKids"></ul>
- <p class="hint">Удаление ребёнка не удаляет его прошлые платежи из итогов до пересохранения — удалённые платежи просто перестают учитываться.</p>
-</section>
-
-<section class="panel" id="p-adm">
- <div class="admbox">
-  <h3>Облачная база</h3>
-  <p class="hint">Адрес веб-приложения Apps Script (оканчивается на /exec). Он уже вписан автоматически — менять не нужно, если база та же.</p>
-  <input id="cUrl" style="width:100%;margin-bottom:8px">
-  <button id="bCloudSave">Подключить</button>
-  <button class="warn" id="bCloudOff">Отключить облако</button>
-  <button class="orange" id="bCloudTest">Проверить связь</button>
-  <div class="diag" id="cloudDiag" style="display:none"></div>
- </div>
- <div class="admbox">
-  <h3>Действия</h3>
-  <button id="bUndo">Отменить последнее действие</button>
-  <button id="bRemind">Напоминание должникам (в буфер)</button>
-  <button class="orange" id="bBackup">Резервная копия (файл)</button>
-  <button class="orange" id="bRestore">Загрузить копию</button>
-  <input type="file" id="fRestore" accept=".json" style="display:none">
-  <button class="warn" id="bPw">Сменить пароль</button>
- </div>
- <div class="admbox">
-  <h3>Журнал изменений</h3>
-  <div id="logBox"></div>
- </div>
-</section>
-</main>
-<div class="overlay" id="ovLogin"><div class="ovbox">
- <h3>Вход администратора</h3>
- <input id="iLogin" type="password" placeholder="Пароль" autocomplete="current-password">
- <div class="ovmsg" id="loginMsg"></div>
- <div class="row"><button class="ok" id="bLoginGo">Войти</button><button class="no" id="bLoginNo">Отмена</button></div>
-</div></div>
-<div class="toast" id="toast"></div>
+<nav id="tabs"></nav>
+<main id="view"></main>
+<div id="toast"></div>
+<div id="modal" onclick="if(event.target===this)closeModal()"><div class="mbox" id="mbox"></div></div>
 <script>
-const D0={kids:[],dates:[],std:500,pay:{},exp:[],config:{pw:"zvezdochka"},log:[],updatedAt:0};
-const SEED_KIDS=["Артюшкин Лев","Белодарова Алиса","Ершов Дмитрий","Итрашова Эмилия","Котов Дмитрий","Лоскутова Анна","Макаров Тимофей","Макарушин Михаил","Мальцев Лев","Миранович Ева","Нечаева Ольга","Петрова Дарья","Пленкина Мирослава","Савельев Глеб","Сижук Ариэлла","Силаева София","Токпулатова Эрвина","Топоров Тимур","Черников Илья","Шалагин Роман"];
-const CATS=["Хозяйство","Канцелярия","Праздники","Прочее"];
-const CATCOL=["#e8833a","#5b7fd4","#b05ba8","#8a8378"];
-const DEFAULT_CLOUD="https://script.google.com/macros/s/AKfycbzn19kIQeDtQEcTdhPXZln_WQE-GwlbdWF2s3qFeZwtnRGf2IyUU_JWZTZL2jYo1lQ/exec";
-let D;
-function seed(){
- D=JSON.parse(JSON.stringify(D0));
- D.kids=SEED_KIDS.slice();
- D.dates=[{d:"23.08.26",s:500},{d:"17.09.26",s:500},{d:"25.09.26",s:1000}];
- const no1=["Итрашова Эмилия","Макаров Тимофей","Топоров Тимур"];
- const no2=["Белодарова Алиса","Итрашова Эмилия","Макаров Тимофей","Савельев Глеб","Токпулатова Эрвина","Топоров Тимур","Шалагин Роман"];
- D.kids.forEach(k=>{D.pay[k]={};
-  if(!no1.includes(k))D.pay[k]["23.08.26"]=500;
-  if(k==="Черников Илья")D.pay[k]["17.09.26"]=1000; else if(!no2.includes(k))D.pay[k]["17.09.26"]=500;
-  D.pay[k]["25.09.26"]=k==="Макаров Тимофей"?2000:1000;});
- D.exp=[
-  ["Туалетная бумага","21.08.26",1900,0],["Влажные салфетки","21.08.26",1175,0],["Мусорный мешок","21.08.26",125,0],
-  ["Батарейки для часов","21.08.26",187,0],["Контейнеры 70л","21.08.26",3360,0],["Ковер","21.08.26",806,0],
-  ["Бумага А4","05.09.26",340,1],["Клей ПВА","05.09.26",87,1],["Карандаши трехгранные 6 пачек 12 цветов","05.09.26",1150,1],
-  ["Клей-карандаш 8шт","05.09.26",319,1],["Ножницы большие 1шт","05.09.26",75,1],["Скотч широкий, скотч узкий","05.09.26",109,1],
-  ["Пластилин 21шт 6 цветов","05.09.26",2839,1],["Пленка для ламинирования","05.09.26",453,1],["Пальчиковые батарейки 24шт","05.09.26",634,0],
-  ["Ростомер","05.09.26",233,1],["Скоросшиватели","27.11.26",274,1],["Конверт нянячке","27.11.26",3000,3],["Конверт","27.11.26",89,3],
-  ["Коробка с орешками","27.11.26",1115,3],["Яблоки 13 шт","27.11.26",255,3],["Лопаты снегоуборочные","27.11.26",1224,0],
-  ["Лопатки детские 10шт","27.11.26",1450,0],["Снежколеп 10шт","27.11.26",706,0],["Подарочный набор на Новый год 19 шт","05.12.26",6460,2]
- ].map(e=>({n:e[0],d:e[1],s:e[2],c:e[3]}));
-}
-function loadLocal(){ try{const s=localStorage.getItem("zvezdochka"); if(s){D=JSON.parse(s); return;}}catch(e){} seed(); }
-function saveLocal(){ try{localStorage.setItem("zvezdochka",JSON.stringify(D));}catch(e){} }
-const isAdmin=()=>sessionStorage.getItem("zvAdmin")==="1";
-const fmt=n=>Math.round(n).toLocaleString("ru-RU");
-const paid=(k,dt)=>D.pay[k]&&D.pay[k][dt]||0;
-const collected=()=>D.kids.reduce((a,k)=>a+D.dates.reduce((b,x)=>b+paid(k,x.d),0),0);
-const spent=()=>D.exp.reduce((a,e)=>a+(+e.s||0),0);
-const plan=()=>D.dates.reduce((a,x)=>a+(+x.s||D.std),0)*D.kids.length;
-function kidStats(k){ let got=0,need=0; D.dates.forEach(x=>{need+=(+x.s||D.std); got+=paid(k,x.d);}); return {got,need,diff:got-need}; }
-function el(t,c,txt){const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e;}
-function toast(m){const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600);}
-function fmtTime(ts){ if(!ts)return ""; const d=new Date(ts), n=new Date();
- const same=d.toDateString()===n.toDateString();
- const t=d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
- return same?("в "+t):(d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})+" в "+t);}
-function logAdd(m){ D.log=D.log||[]; D.log.unshift({t:Date.now(),m:m}); if(D.log.length>60)D.log.length=60; }
-
-/* ===== отмена и сохранение ===== */
-let undoStack=[];
-function pushUndo(){ undoStack.push(JSON.stringify(D)); if(undoStack.length>20)undoStack.shift(); }
-function afterChange(msg){ saveLocal(); render(); logStamp(); scheduleSync(); if(msg)toast(msg); }
-function undo(){ if(!undoStack.length){toast("Нечего отменять");return;}
- D=JSON.parse(undoStack.pop()); saveLocal(); render(); scheduleSync(); toast("Действие отменено"); }
-
-/* ===== облако ===== */
-let CLOUD=localStorage.getItem("zv_cloud")||DEFAULT_CLOUD;
-let cloudBusy=false, syncTimer=null, lastLocalChange=0;
-function cloudUI(mode,txt){
- const b=document.getElementById("hCloud"); b.classList.remove("ok","busy","err");
- const sb=document.getElementById("bSend");
- if(!CLOUD){ b.textContent=""; b.style.display="none"; return; }
- b.style.display="";
- if(mode==="ok"){ b.classList.add("ok"); b.textContent="☁ База: сохранено "+fmtTime(txt); if(sb.dataset.state!=="sending")sb.dataset.state="idle"; }
- else if(mode==="busy"){ b.classList.add("busy"); b.textContent="☁ База: сохраняю…"; }
- else if(mode==="load"){ b.classList.add("busy"); b.textContent="☁ База: загружаю…"; }
- else if(mode==="err"){ b.classList.add("err"); b.textContent="☁ База: ошибка — нажмите"; }
- else if(mode==="none"){ b.textContent="☁ База: не подключена"; }
- sb.textContent = sb.dataset.state==="sending"?"Отправляю…": sb.dataset.state==="done"?"✓ Сохранено":"Отправить сейчас";
-}
-function diag(e){
- const s=String(e&&e.message||e);
- if(s.includes("Failed to fetch")||s.includes("NetworkError")||s.includes("fetch"))
-  return "Нет связи с Google. Проверьте:\n1) интернет;\n2) что ссылка открывается в новой вкладке (если Google просит войти — в развертывании стоит не «Все»);\n3) что в Apps Script опубликована НОВАЯ версия (Развернуть → Управление развертываниями → карандаш → Новая версия).";
- if(s.includes("401")||s.includes("403")) return "Доступ запрещён. В развертывании должно быть «У кого есть доступ: Все».";
- return "Ошибка: "+s;
-}
-function hCloudClick(){ const d=document.getElementById("cloudDiag");
- if(cloudErr){ d.style.display="block"; d.textContent=cloudErr; } else showAdminTab("adm"); }
-let cloudErr="";
-async function pullCloud(silent){
- if(!CLOUD)return;
- cloudUI("load");
- try{
-  const r=await fetch(CLOUD,{method:"GET"});
-  const t=await r.text();
-  let j=null; try{j=JSON.parse(t);}catch(e){}
-  if(!j||j==="null"||!j.kids||!j.kids.length){
-   cloudUI("none"); cloudErr="В облаке пока нет данных. Нажмите «Отправить сейчас», чтобы загрузить их туда.";
-   if(!silent)toast("В облаке пока пусто — отправьте данные кнопкой «Отправить сейчас»");
-   return false;
-  }
-  if(D.updatedAt&&j.updatedAt&&j.updatedAt<=D.updatedAt){ cloudUI("ok",j.updatedAt); return false; }
-  if(!D.updatedAt||j.updatedAt>D.updatedAt){
-   pushUndo();
-   D=j; if(!D.config)D.config={pw:"zvezdochka"};
-   saveLocal(); render(); cloudUI("ok",j.updatedAt);
-   if(!silent)toast("Загружены свежие данные из облака");
-   return true;
-  }
- }catch(e){ cloudErr=diag(e); cloudUI("err"); if(!silent)toast("Не удалось загрузить из облака"); return false; }
- return false;
-}
-async function pushCloud(manual){
- if(!CLOUD||!isAdmin())return;
- if(cloudBusy){ if(manual)toast("Подождите, идёт отправка…"); return; }
- clearTimeout(syncTimer);
- const sb=document.getElementById("bSend"); sb.dataset.state="sending"; sb.disabled=true; cloudUI("busy");
- try{
-  const r=await fetch(CLOUD,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({password:D.config.pw,data:D})});
-  const j=await r.json().catch(()=>null);
-  if(j&&j.ok){ D.updatedAt=j.data.updatedAt||Date.now(); saveLocal(); cloudErr=""; cloudUI("ok",D.updatedAt);
-   sb.dataset.state="done"; sb.textContent="✓ Сохранено в "+fmtTime(D.updatedAt);
-   setTimeout(()=>{sb.dataset.state="idle"; sb.disabled=false; cloudUI("ok",D.updatedAt);},3500);
-   if(manual)toast("Данные отправлены в облако ✓"); return; }
-  if(j&&j.error&&j.error.includes("более новые")){
-   sb.dataset.state="idle"; sb.disabled=false; cloudUI("err"); cloudErr="В облаке более свежие данные.";
-   if(confirm("В облаке уже есть более новые данные. Загрузить их вместо ваших?")){ D=j.data; saveLocal(); render(); cloudUI("ok",D.updatedAt); toast("Загружены данные из облака"); }
-   return; }
-  cloudErr=j&&j.error?j.error:"Неизвестный ответ сервера"; cloudUI("err"); if(manual)toast("Ошибка: "+cloudErr);
- }catch(e){ cloudErr=diag(e); cloudUI("err"); if(manual)toast("Не удалось отправить: проверьте связь и доступ «Все»"); }
- sb.disabled=false;
-}
-function scheduleSync(){
- if(!CLOUD||!isAdmin())return;
- lastLocalChange=Date.now();
- cloudUI("busy");
- clearTimeout(syncTimer);
- syncTimer=setTimeout(()=>pushCloud(false),1500);
-}
-setInterval(()=>{
- if(!CLOUD||cloudBusy||document.visibilityState!=="visible")return;
- if(isAdmin())return;
- pullCloud(true);
-},60000);
-
-/* ===== отрисовка ===== */
-function drawPay(){
- const tb=document.getElementById("tPay"); tb.textContent="";
- const q=(document.getElementById("qPay").value||"").trim().toLowerCase();
- const tr0=el("tr"); tr0.appendChild(el("th","nameh","Ребёнок"));
- D.dates.forEach((x,i)=>{
-  const th=el("th","colh");
-  const wrap=el("span",null,"Сбор "+x.d+" ("+fmt(x.s||D.std)+" ₽)");
-  th.appendChild(wrap);
-  if(isAdmin()){
-   const b=el("button","mini","✓ всем"); b.title="Отметить всех, кто ещё не сдал";
-   b.onclick=ev=>{ev.stopPropagation(); markAll(i);};
-   th.appendChild(b);
-  }
-  th.onclick=()=>{ if(isAdmin())editDate(i); };
-  th.title=isAdmin()?"Нажмите, чтобы изменить дату или сумму сбора":"";
-  tr0.appendChild(th);
- });
- tr0.appendChild(el("th",null,"Внесено"));
- tr0.appendChild(el("th",null,"Долг"));
- tb.appendChild(tr0);
- D.kids.forEach(k=>{
-  if(q&&!k.toLowerCase().includes(q))return;
-  const tr=el("tr"); tr.appendChild(el("td","name",k));
-  D.dates.forEach(x=>{
-   const v=paid(k,x.d), s=+x.s||D.std;
-   const td=el("td","pay"+(v>=s&&v>0?" paid":v>0?" part":""));
-   td.textContent=v?v:"—";
-   td.onclick=()=>{
-    if(!isAdmin()){openLogin();return;}
-    if(v>0){const inp=prompt("Сколько внёс "+k+" на сбор "+x.d+"? (0 — очистить)",v);
-      if(inp===null)return; const n=Math.max(0,parseInt(inp)||0);
-      pushUndo(); if(n===0)delete D.pay[k][x.d]; else D.pay[k][x.d]=n;
-      logAdd((n?"Платёж ":"Снят платёж ")+k+" — сбор "+x.d+" → "+n+" ₽");
-      afterChange(n?"Записано: "+k+" — "+fmt(n)+" ₽":"Платёж очищен");}
-    else{pushUndo(); D.pay[k][x.d]=s; logAdd("Платёж "+k+" — сбор "+x.d+" → "+fmt(s)+" ₽"); afterChange("Записано: "+k+" — "+fmt(s)+" ₽");}
-   };
-   tr.appendChild(td);
-  });
-  const st=kidStats(k);
-  tr.appendChild(el("td","tot",fmt(st.got)));
-  tr.appendChild(el("td",st.diff<0?"debt":st.diff>0?"over":"tot",st.diff===0?"—":(st.diff>0?"+":"")+fmt(st.diff)));
-  tb.appendChild(tr);
- });
- const fr=el("tfoot"); const tr=el("tr");
- tr.appendChild(el("td","name","Итого собрано"));
- D.dates.forEach(x=>{tr.appendChild(el("td",null,fmt(D.kids.reduce((a,k)=>a+paid(k,x.d),0))));});
- tr.appendChild(el("td",null,fmt(collected())));
- tr.appendChild(el("td",null,""));
- fr.appendChild(tr); tb.appendChild(fr);
-}
-function markAll(i){
- const x=D.dates[i], s=+x.s||D.std;
- let n=0; pushUndo();
- D.kids.forEach(k=>{ if(!paid(k,x.d)){D.pay[k][x.d]=s; n++;} });
- if(!n){undoStack.pop(); toast("Все уже отметились"); return;}
- logAdd("Отметил всех («✓ всем») — сбор "+x.d+", "+n+" чел.");
- afterChange("Отмечено сразу: "+n+" чел. по сбору "+x.d);
-}
-function editDate(i){
- const x=D.dates[i];
- const nd=prompt("Дата сбора (ДД.ММ.ГГ):",x.d); if(nd===null)return;
- const ns=prompt("Сумма сбора с одного ребёнка:",x.s||D.std); if(ns===null)return;
- const del=prompt("Чтобы УДАЛИТЬ этот сбор со всеми платежами, введите слово «да». Иначе оставьте пустым:","");
- if(del&&del.trim().toLowerCase()==="да"){
-  if(!confirm("Точно удалить сбор "+x.d+"? Восстановить можно через «Отменить последнее действие»."))return;
-  pushUndo(); const old=x.d;
-  D.kids.forEach(k=>{if(D.pay[k])delete D.pay[k][old];});
-  D.dates.splice(i,1); logAdd("Удалён сбор "+old); afterChange("Сбор удалён"); return;
- }
- const date=nd.trim()||x.d, sum=parseInt(ns)||x.s||D.std;
- if(date===x.d&&sum===(x.s||D.std))return;
- pushUndo();
- if(date!==x.d){ D.kids.forEach(k=>{if(D.pay[k]&&D.pay[k][x.d]!=null){D.pay[k][date]=D.pay[k][x.d]; delete D.pay[k][x.d];}}); }
- x.d=date; x.s=sum; logAdd("Изменён сбор: "+date+" ("+fmt(sum)+" ₽)"); afterChange("Сбор обновлён");
-}
-function drawExp(){
- const tb=document.getElementById("tExp"); tb.textContent="";
- const tr0=el("tr");
- ["На что потрачено","Категория","Дата","Сумма","Остаток после",""].forEach(h=>tr0.appendChild(el("th",null,h)));
- tb.appendChild(tr0);
- let left=collected();
- D.exp.slice().map((e,ix)=>({e:e,ix:ix})).sort((a,b)=>a.e.d.split(".").reverse().join("")>b.e.d.split(".").reverse().join("")?1:-1).forEach(o=>{
-  const e=o.e; left-=+e.s||0;
-  const tr=el("tr");
-  const n=el("td","name",e.n); n.style.position="static"; tr.appendChild(n);
-  tr.appendChild(el("td",null,CATS[e.c]||"—"));
-  tr.appendChild(el("td",null,e.d));
-  tr.appendChild(el("td",null,fmt(e.s)));
-  tr.appendChild(el("td",null,fmt(left)));
-  const td=el("td");
-  if(isAdmin()){
-   const tools=el("div","tools");
-   const be=el("button","edt","✎"); be.title="Изменить";
-   be.onclick=()=>startEdit(o.ix);
-   const bd=el("button","del","✕"); bd.title="Удалить";
-   bd.onclick=()=>{ if(confirm("Удалить расход «"+e.n+"»?")){pushUndo(); D.exp.splice(o.ix,1); logAdd("Удалён расход: "+e.n+" ("+fmt(e.s)+" ₽)"); afterChange("Удалено");}};
-   tools.appendChild(be); tools.appendChild(bd); td.appendChild(tools);
-  }
-  tr.appendChild(td);
-  tb.appendChild(tr);
- });
- const fr=el("tfoot"); const tr=el("tr");
- tr.appendChild(el("td","name","Всего потрачено")); tr.appendChild(el("td",null,""));
- tr.appendChild(el("td",null,"")); tr.appendChild(el("td",null,fmt(spent())));
- tr.appendChild(el("td",null,"")); tr.appendChild(el("td",null,""));
- fr.appendChild(tr); tb.appendChild(fr);
-}
-let editIx=null;
-function startEdit(ix){
- editIx=ix; const e=D.exp[ix];
- document.getElementById("eName").value=e.n;
- const p=e.d.split("."); document.getElementById("eDate").value=p.length===3?("20"+p[2]+"-"+p[1]+"-"+p[0]):"";
- document.getElementById("eSum").value=e.s;
- document.getElementById("eCat").value=e.c;
- document.getElementById("eBtn").textContent="Сохранить";
- document.getElementById("eCancel").style.display="";
- toast("Правка расхода: измените поля и нажмите «Сохранить»");
-}
-function cancelEdit(){
- editIx=null; document.getElementById("fExp").reset();
- document.getElementById("eBtn").textContent="Добавить";
- document.getElementById("eCancel").style.display="none";
-}
-function drawSum(){
- document.getElementById("sCol").textContent=fmt(collected())+" ₽";
- document.getElementById("sExp").textContent=fmt(spent())+" ₽";
- document.getElementById("sBal").textContent=fmt(collected()-spent())+" ₽";
- const p=plan();
- document.getElementById("sPlan").textContent=fmt(p)+" ₽";
- const pc=p?Math.min(100,Math.round(collected()/p*100)):0;
- document.getElementById("pbTxt").textContent=pc+"%";
- document.getElementById("pbFill").style.width=pc+"%";
- const cb=document.getElementById("cats"); cb.textContent="";
- const sums={}; D.exp.forEach(e=>{sums[e.c]=(sums[e.c]||0)+(+e.s||0);});
- const tot=spent()||1;
- CATS.forEach((c,i)=>{ if(!sums[i])return;
-  const row=el("div","catrow");
-  row.appendChild(el("div","cn",c));
-  const t=el("div","ct"); const f=el("div","cf");
-  f.style.width=Math.round(sums[i]/tot*100)+"%"; f.style.background=CATCOL[i];
-  t.appendChild(f); row.appendChild(t);
-  row.appendChild(el("div","cs",fmt(sums[i])+" ₽"));
-  cb.appendChild(row);
- });
- if(!Object.keys(sums).length)cb.appendChild(el("div","hint","Расходов пока нет"));
- const tb=document.getElementById("tSum"); tb.textContent="";
- const all=document.getElementById("chAll").checked;
- const rows=D.kids.map(k=>({k:k,st:kidStats(k)}));
- const shown=all?rows:rows.filter(o=>o.st.diff<0);
- const tr0=el("tr"); ["Ребёнок","Внесено","Ожидается","Долг / переплата"].forEach(h=>tr0.appendChild(el("th",null,h)));
- tb.appendChild(tr0);
- shown.sort((a,b)=>a.st.diff-b.st.diff).forEach(o=>{
-  const tr=el("tr");
-  tr.appendChild(el("td","name",o.k));
-  tr.appendChild(el("td",null,fmt(o.st.got)));
-  tr.appendChild(el("td",null,fmt(o.st.need)));
-  tr.appendChild(el("td",o.st.diff<0?"debt":o.st.diff>0?"over":"",o.st.diff===0?"—":(o.st.diff>0?"+":"")+fmt(o.st.diff)));
-  tb.appendChild(tr);
- });
- if(!shown.length)tb.appendChild(el("tr")).appendChild(el("td","name","Должников нет — все сдали!")).colSpan=4;
-}
-function drawKids(){
- const ul=document.getElementById("lKids"); ul.textContent="";
- D.kids.forEach((k,i)=>{
-  const li=el("li"); li.appendChild(el("span",null,k));
-  const b=el("button","del","✕"); b.title="Удалить";
-  b.onclick=()=>{ if(confirm("Удалить «"+k+"» из списка?")){pushUndo(); D.kids.splice(i,1); logAdd("Удалён ребёнок: "+k); afterChange("Удалён: "+k);}};
-  li.appendChild(b); ul.appendChild(li);
- });
-}
-function drawLog(){
- const box=document.getElementById("logBox"); box.textContent="";
- if(!D.log||!D.log.length){box.appendChild(el("div","hint","Пока пусто — записи появятся после изменений"));return;}
- D.log.forEach(l=>{ const d=el("div","logline");
-  d.appendChild(el("span","t",new Date(l.t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})));
-  d.appendChild(el("span",null,l.m)); box.appendChild(d); });
-}
-function render(){
- document.getElementById("hCol").textContent=fmt(collected());
- document.getElementById("hExp").textContent=fmt(spent());
- document.getElementById("hBal").textContent=fmt(collected()-spent());
- document.getElementById("stdV").textContent=fmt(D.std);
- drawPay(); drawExp(); drawSum(); drawKids(); drawLog();
-}
-function logStamp(){}
-
-/* ===== админ ===== */
-function setAdmin(on){
- document.body.classList.toggle("admin",on);
- const bl=document.getElementById("bLogin"), bo=document.getElementById("bLogout");
- bl.style.display=on?"none":""; bo.style.display=on?"":"none";
- if(!on){cancelEdit();}
- render();
-}
-function openLogin(){
- document.getElementById("ovLogin").classList.add("on");
- document.getElementById("iLogin").value="";
- document.getElementById("loginMsg").textContent="";
- setTimeout(()=>document.getElementById("iLogin").focus(),50);
-}
-function tryLogin(){
- const p=document.getElementById("iLogin").value;
- if(p===D.config.pw){ sessionStorage.setItem("zvAdmin","1");
-  document.getElementById("ovLogin").classList.remove("on");
-  setAdmin(true); toast("Режим администратора включён");
- } else document.getElementById("loginMsg").textContent="Неверный пароль";
-}
-document.getElementById("bLogin").onclick=openLogin;
-document.getElementById("bLoginGo").onclick=tryLogin;
-document.getElementById("iLogin").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin();});
-document.getElementById("bLoginNo").onclick=()=>document.getElementById("ovLogin").classList.remove("on");
-document.getElementById("bLogout").onclick=()=>{sessionStorage.removeItem("zvAdmin"); setAdmin(false); toast("Вы вышли из режима админа");};
-
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
- document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
- document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
- b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
-});
-function showAdminTab(){ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
- document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
- document.querySelector('nav button[data-t="adm"]').classList.add("on");
- document.getElementById("p-adm").classList.add("on"); }
-
-document.getElementById("bNewDate").onclick=()=>{
- if(!isAdmin()){openLogin();return;}
- const d=prompt("Дата сбора (например 15.01.27):"); if(!d)return;
- const s=parseInt(prompt("Сумма сбора с одного ребёнка:",D.std))||D.std;
- pushUndo(); D.dates.push({d:d.trim(),s:s}); logAdd("Добавлен сбор "+d.trim()+" ("+fmt(s)+" ₽)");
- afterChange("Сбор добавлен. Нажмите «✓ всем» в его заголовке, чтобы отметить всех сразу.");
-};
-document.getElementById("bStd").onclick=()=>{
- if(!isAdmin()){openLogin();return;}
- const s=parseInt(prompt("Сумма сбора по умолчанию:",D.std)); if(!s)return;
- pushUndo(); D.std=s; logAdd("Сумма по умолчанию → "+fmt(s)+" ₽"); afterChange("Теперь новые сборы по "+fmt(s)+" ₽");
-};
-const eCat=document.getElementById("eCat");
-CATS.forEach((c,i)=>{const o=document.createElement("option"); o.value=i; o.textContent=c; eCat.appendChild(o);});
-document.getElementById("fExp").onsubmit=e=>{
- e.preventDefault(); if(!isAdmin()){openLogin();return;}
- const n=document.getElementById("eName").value.trim();
- const d=document.getElementById("eDate").value;
- const s=parseInt(document.getElementById("eSum").value);
- const c=+eCat.value||0;
- if(!n||!d||!s)return;
- const dd=d.split("-").reverse().join(".");
- pushUndo();
- if(editIx!==null){ D.exp[editIx]={n:n,d:dd,s:s,c:c}; logAdd("Изменён расход: "+n+" ("+fmt(s)+" ₽)"); toast("Расход обновлён ✓"); }
- else{ D.exp.push({n:n,d:dd,s:s,c:c}); logAdd("Добавлен расход: "+n+" ("+fmt(s)+" ₽)"); toast("Расход добавлен ✓"); }
- D.exp.sort((a,b)=>a.d.split(".").reverse().join("")>b.d.split(".").reverse().join("")?1:-1);
- e.target.reset(); cancelEdit(); afterChange();
-};
-document.getElementById("eCancel").onclick=cancelEdit;
-document.getElementById("fKid").onsubmit=e=>{
- e.preventDefault(); if(!isAdmin()){openLogin();return;}
- const n=document.getElementById("kName").value.trim(); if(!n)return;
- pushUndo(); D.kids.push(n); D.pay[n]=D.pay[n]||{}; logAdd("Добавлен ребёнок: "+n);
- e.target.reset(); afterChange("Добавлен: "+n);
-};
-document.getElementById("bReset").onclick=()=>{
- if(!isAdmin()){openLogin();return;}
- if(confirm("Удалить все данные приложения и вернуть таблицу как на скриншоте?")){pushUndo(); seed(); logAdd("Полный сброс данных"); afterChange("Данные сброшены");}
-};
-function dl(name,text){
- const b=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});
- const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; a.click();
-}
-document.getElementById("bCsv1").onclick=()=>{
- const rows=[["Ребёнок",...D.dates.map(x=>x.d),"Внесено","Долг"]];
- D.kids.forEach(k=>{const st=kidStats(k);
-  rows.push([k,...D.dates.map(x=>paid(k,x.d)||""),st.got,st.diff<0?-st.diff:0]);});
- rows.push(["Итого",...D.dates.map(x=>D.kids.reduce((a,k)=>a+paid(k,x.d),0)),collected(),""]);
- dl("sbory.csv",rows.map(r=>r.join(";")).join("\n")); toast("Файл sbory.csv скачан");
-};
-document.getElementById("bCsv2").onclick=()=>{
- const rows=[["На что потрачено","Категория","Дата","Сумма","Остаток после"]];
- let left=collected();
- D.exp.forEach(e=>{left-=+e.s||0; rows.push([e.n,CATS[e.c]||"",e.d,e.s,left]);});
- rows.push(["Всего потрачено","","",spent(),""]);
- dl("rashody.csv",rows.map(r=>r.join(";")).join("\n")); toast("Файл rashody.csv скачан");
-};
-document.getElementById("qPay").addEventListener("input",drawPay);
-document.getElementById("chAll").addEventListener("change",drawSum);
-
-document.getElementById("bUndo").onclick=undo;
-document.getElementById("bRemind").onclick=()=>{
- const list=D.kids.map(k=>({k:k,st:kidStats(k)})).filter(o=>o.st.diff<0);
- if(!list.length){toast("Должников нет — все сдали!");return;}
- let txt="Здравствуйте! По сборам группы «Звёздочка» осталось внести:\n";
- list.forEach(o=>{txt+="• "+o.k+" — "+fmt(-o.st.diff)+" ₽\n";});
- txt+="Спасибо!";
- const done=()=>toast("Список должников скопирован — вставьте в чат");
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{fallbackCopy(txt);done();});
- else{fallbackCopy(txt);done();}
-};
-function fallbackCopy(t){
- const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta);
- ta.select(); try{document.execCommand("copy");}catch(e){} ta.remove();
-}
-document.getElementById("bBackup").onclick=()=>{
- const b=new Blob([JSON.stringify(D,null,1)],{type:"application/json"});
- const a=document.createElement("a"); a.href=URL.createObjectURL(b);
- a.download="zvezdochka-backup-"+new Date().toISOString().slice(0,10)+".json"; a.click();
- toast("Копия скачана — храните файл в надёжном месте");
-};
-document.getElementById("bRestore").onclick=()=>document.getElementById("fRestore").click();
-document.getElementById("fRestore").onchange=e=>{
- const f=e.target.files[0]; if(!f)return;
- const r=new FileReader();
- r.onload=()=>{ try{const j=JSON.parse(r.result);
-   if(!j.kids)throw new Error("не похоже на копию Звёздочки");
-   pushUndo(); D=j; if(!D.config)D.config={pw:"zvezdochka"};
-   logAdd("Загружена резервная копия"); afterChange("Копия загружена ✓");
-  }catch(err){toast("Не удалось прочитать файл: "+err.message);}
+'use strict';
+var LS='zv_data_v7', LSC='zv_cloud_url', LSA='zv_admin';
+var CATS=['Хозяйство','Канцелярия','Праздники','Прочее'];
+function defData(){
+ return {
+  version:0, password:'zvezdochka', defAmt:500, log:[],
+  children:['Артюшкин Лев','Белодарова Алиса','Ершов Дмитрий','Итрашова Эмилия','Котов Дмитрий','Лоскутова Анна','Макаров Тимофей','Макарушин Михаил','Мальцев Лев','Миранович Ева','Нечаева Ольга','Петрова Дарья','Пленкина Мирослава','Савельев Глеб','Сижук Ариэлла','Силаева София','Токпулатова Эрвина','Топоров Тимур','Черников Илья','Шалагин Роман'],
+  cols:[{d:'23.08.26',a:500},{d:'17.09.26',a:500},{d:'25.09.26',a:1000}],
+  pay:[[500,500,1000],[500,0,1000],[500,500,1000],[0,0,1000],[500,500,1000],[500,500,1000],[0,0,2000],[500,500,1000],[500,500,1000],[500,500,1000],[500,500,1000],[500,500,1000],[500,500,1000],[500,0,1000],[500,500,1000],[500,500,1000],[500,0,1000],[0,0,1000],[500,1000,1000],[500,0,1000]],
+  exp:[
+   {n:'Туалетная бумага',d:'21.08.26',c:1900,g:'Хозяйство'},
+   {n:'Влажные салфетки',d:'21.08.26',c:1175,g:'Хозяйство'},
+   {n:'Мусорный мешок',d:'21.08.26',c:125,g:'Хозяйство'},
+   {n:'Батарейки для часов',d:'21.08.26',c:187,g:'Хозяйство'},
+   {n:'Контейнеры 70л',d:'21.08.26',c:3360,g:'Хозяйство'},
+   {n:'Ковер',d:'21.08.26',c:806,g:'Хозяйство'},
+   {n:'Бумага А4',d:'05.09.26',c:340,g:'Канцелярия'},
+   {n:'Клей ПВА',d:'05.09.26',c:87,g:'Канцелярия'},
+   {n:'Карандаши трехгранные 6 пачек 12 цветов',d:'05.09.26',c:1150,g:'Канцелярия'},
+   {n:'Клей карандаш 8шт',d:'05.09.26',c:319,g:'Канцелярия'},
+   {n:'Ножницы большие 1шт',d:'05.09.26',c:75,g:'Канцелярия'},
+   {n:'Скотч широкий и узкий',d:'05.09.26',c:109,g:'Канцелярия'},
+   {n:'Пластилин 21шт 6 цветов',d:'05.09.26',c:2839,g:'Канцелярия'},
+   {n:'Пленка для ламинирования',d:'05.09.26',c:453,g:'Канцелярия'},
+   {n:'Пальчиковые батарейки 24шт',d:'05.09.26',c:634,g:'Хозяйство'},
+   {n:'Ростомер',d:'05.09.26',c:233,g:'Канцелярия'},
+   {n:'Скоросшиватели',d:'27.11.26',c:274,g:'Канцелярия'},
+   {n:'Конверт нянечке',d:'27.11.26',c:3000,g:'Праздники'},
+   {n:'Конверт',d:'27.11.26',c:89,g:'Праздники'},
+   {n:'Коробка с орешками',d:'27.11.26',c:1115,g:'Праздники'},
+   {n:'Яблоки 13 шт',d:'27.11.26',c:255,g:'Праздники'},
+   {n:'Лопаты снегоуборочные',d:'27.11.26',c:1224,g:'Хозяйство'},
+   {n:'Лопатки детские 10шт',d:'27.11.26',c:1450,g:'Хозяйство'},
+   {n:'Снежколеп 10шт',d:'27.11.26',c:706,g:'Хозяйство'},
+   {n:'Подарочный набор на новый год 19 шт',d:'05.12.26',c:6460,g:'Праздники'}
+  ]
  };
- r.readAsText(f); e.target.value="";
-};
-document.getElementById("bPw").onclick=()=>{
- if(!isAdmin()){openLogin();return;}
- const p1=prompt("Новый пароль:"); if(!p1)return;
- const p2=prompt("Повторите новый пароль:"); if(p1!==p2){toast("Пароли не совпали");return;}
- pushUndo(); D.config.pw=p1; logAdd("Изменён пароль администратора");
- afterChange("Пароль изменён ✓ (работает на всех устройствах после отправки в облако)");
-};
+}
+var D;
+try{ D=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){ D=null; }
+if(!D||!D.children||!D.children.length||!D.exp) D=defData();
+if(!D.log) D.log=[]; if(!D.exp) D.exp=[]; if(!D.cols) D.cols=[]; if(!D.pay) D.pay=[];
+if(!D.defAmt) D.defAmt=500; if(!D.password) D.password='zvezdochka';
+var CLOUD='';
+try{ CLOUD=localStorage.getItem(LSC)||''; }catch(e){}
+var admin=false;
+try{ admin=sessionStorage.getItem(LSA)==='1'; }catch(e){}
+var tab='pay', undoStack=[], redoStack=[], pending=false, saving=false, lastSave=null, lastErr=null, cloudEmpty=false;
+var search1='', search2='', showAll=false;
+var autoTimer=null, cloudTimer=null;
 
-/* ===== облако: настройки ===== */
-document.getElementById("cUrl").value=CLOUD;
-document.getElementById("bCloudSave").onclick=()=>{
- const u=document.getElementById("cUrl").value.trim();
- if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){toast("Ссылка должна заканчиваться на /exec");return;}
- CLOUD=u; localStorage.setItem("zv_cloud",u); cloudErr="";
- toast("Облако подключено ✓");
- pullCloud(true).then(()=>toast("Готово: данные из облака загружены (если там уже что-то есть)"));
-};
-document.getElementById("bCloudOff").onclick=()=>{
- if(!confirm("Отключить облако? Данные останутся только в этом браузере."))return;
- CLOUD=""; localStorage.removeItem("zv_cloud");
- document.getElementById("cUrl").value=""; cloudUI(); toast("Облако отключено");
-};
-document.getElementById("bCloudTest").onclick=async()=>{
- const d=document.getElementById("cloudDiag"); d.style.display="block";
- const u=document.getElementById("cUrl").value.trim();
- if(!u){d.textContent="Сначала введите ссылку.";return;}
- d.textContent="Проверяю связь…";
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify(D)); }catch(e){} }
+function now(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function fmt(n){ return Math.round(n).toLocaleString('ru-RU'); }
+function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.className='show'; clearTimeout(t._h); t._h=setTimeout(function(){t.className='';},3500); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function totals(){
+ var collected=0, planned=0, spent=0, i, j;
+ for(i=0;i<D.cols.length;i++){ for(j=0;j<D.children.length;j++){ collected+=D.pay[j]?D.pay[j][i]||0:0; planned+=(D.cols[i].a||0); } }
+ for(i=0;i<D.exp.length;i++) spent+=D.exp[i].c||0;
+ return {collected:collected, planned:planned, spent:spent, bal:collected-spent};
+}
+function paidBy(i){ var s=0; for(var j=0;j<D.cols.length;j++) s+=(D.pay[i]&&D.pay[i][j])||0; return s; }
+function expectedBy(i){ var s=0; for(var j=0;j<D.cols.length;j++) s+=D.cols[j].a||0; return s; }
+
+function setSession(v){ try{ v?sessionStorage.setItem(LSA,'1'):sessionStorage.removeItem(LSA); }catch(e){} }
+function pushUndo(label){ undoStack.push({d:JSON.stringify(D), l:label}); if(undoStack.length>20) undoStack.shift(); redoStack=[]; }
+function mutate(label, fn){ pushUndo(label); fn(); if(!D.log)D.log=[]; D.log.unshift({t:now(),a:label}); if(D.log.length>200)D.log.length=200; persist(); render(); scheduleSave(); }
+function undo(){
+ if(!undoStack.length){ toast('Отменять нечего'); return; }
+ redoStack.push({d:JSON.stringify(D)});
+ var u=undoStack.pop(); D=JSON.parse(u.d); persist(); render(); scheduleSave();
+ toast('Отменено: '+u.l);
+}
+
+/* ---------- рендер ---------- */
+function render(){
+ var t=totals();
+ document.getElementById('bBal').textContent='Остаток: '+fmt(t.bal)+' \u20BD';
+ document.getElementById('bCol').textContent='Собрано: '+fmt(t.collected)+' \u20BD';
+ document.getElementById('bExp').textContent='Потрачено: '+fmt(t.spent)+' \u20BD';
+ var btnIn=document.getElementById('btnInOut');
+ btnIn.textContent=admin?'Выйти':'Вход';
+ var bp=document.getElementById('btnPush'); bp.style.display=admin?'':'none';
+ renderTabs(); updateCloudBadge();
+ var views={pay:renderPay, exp:renderExp, tot:renderTot, kids:renderKids, adm:renderAdm};
+ (views[tab]||renderPay)();
+}
+function renderTabs(){
+ var el=document.getElementById('tabs');
+ var arr=[['pay','Сборы'],['exp','Расходы'],['tot','Итоги']];
+ if(admin){ arr.push(['kids','Дети']); arr.push(['adm','Админ']); }
+ el.innerHTML=arr.map(function(a){ return '<button class="tab'+(tab===a[0]?' on':'')+'" onclick="go(\''+a[0]+'\')">'+a[1]+'</button>'; }).join('');
+}
+function go(t){ tab=t; render(); window.scrollTo(0,0); }
+function logout(){ setSession(false); admin=false; tab='pay'; render(); toast('Вы вышли из режима админа'); }
+
+/* ---------- Сборы ---------- */
+function renderPay(){
+ var h='';
+ if(admin){
+  h+='<div class="bar"><button class="btn gr" onclick="newCol()">+ Новый сбор</button>'
+   +'<span class="badge" style="background:#eaf7ee;color:#2e9e5b">Сумма сбора по умолчанию: '+fmt(D.defAmt)+' \u20BD</span>'
+   +'<button class="btn mini" onclick="editDefault()">изменить</button>'
+   +'<button class="btn" onclick="csvPay()">Скачать сборы (CSV)</button>'
+   +'<button class="btn" onclick="csvExp()">Скачать расходы (CSV)</button>'
+   +'<button class="btn rd" onclick="confirmReset()">Сбросить всё</button></div>';
+ }
+ h+='<div class="bar"><input placeholder="Поиск по имени…" value="'+esc(search1)+'" oninput="search1=this.value;render()" style="max-width:240px"></div>';
+ h+='<div class="hint">Нажмите на пустую клетку — запишется сумма сбора. Нажмите на заполненную — можно исправить или очистить нулём. Клик по заголовку сбора (в админке) — изменить дату, сумму или удалить сбор.';
+ h+='<div class="scroll"><table><tr><th class="name">Ребёнок</th>';
+ var i,j;
+ for(j=0;j<D.cols.length;j++){
+  h+='<th class="colh" onclick="editCol('+j+')"><span title="Клик — изменить сбор">Сбор '+esc(D.cols[j].d)+' ('+fmt(D.cols[j].a)+' \u20BD)</span>';
+  if(admin) h+=' <span class="btn mini gr" style="margin-left:6px" onclick="allPay('+j+');event.stopPropagation()" title="Проставить всем, кто не сдал">✓ всем</span>';
+  h+='</th>';
+ }
+ h+='<th>Внесено</th><th>Долг</th></tr>';
+ var flt=D.children.map(function(n,i){return i;}).filter(function(i){ return !search1 || D.children[i].toLowerCase().indexOf(search1.toLowerCase())>=0; });
+ var sumCol=[], sumAll=0;
+ for(var j2=0;j2<D.cols.length;j2++){ sumCol[j2]=0; for(i=0;i<D.children.length;i++) sumCol[j2]+=(D.pay[i]&&D.pay[i][j2])||0; }
+ for(var k=0;k<flt.length;k++){ i=flt[k];
+  h+='<tr><td class="name">'+esc(D.children[i])+'</td>';
+  for(j=0;j<D.cols.length;j++){
+   var v=(D.pay[i]&&D.pay[i][j])||0;
+   h+='<td class="cell'+(v?' has':' zero')+'" onclick="editPay('+i+','+j+')">'+(v?fmt(v):'—')+'</td>';
+  }
+  var p=paidBy(i), e=expectedBy(i), d=e-p;
+  h+='<td>'+fmt(p)+'</td><td class="'+(d>0?'red':(d<0?'grn':''))+'">'+(d>0?'— '+fmt(d):(d<0?'+'+fmt(-d):'✓'))+'</td></tr>';
+ }
+ var totAll=0; for(j=0;j<D.cols.length;j++) totAll+=sumCol[j];
+ h+='<tr><td class="bal">Итого собрано</td>';
+ for(j=0;j<D.cols.length;j++) h+='<td class="bal">'+fmt(sumCol[j])+'</td>';
+ h+='<td class="bal">'+fmt(totAll)+'</td><td class="bal"></td></tr>';
+ h+='</table></div>';
+ document.getElementById('view').innerHTML=h;
+}
+function editDefault(){ var v=prompt('Сумма сбора по умолчанию, ₽:', D.defAmt); if(v===null)return; v=parseInt(v)||0; mutate('Сумма по умолчанию = '+v, function(){D.defAmt=v;}); }
+function editPay(i,j){
+ if(!admin){ showLogin('Редактирование доступно только админу'); return; }
+ var cur=(D.pay[i]&&D.pay[i][j])||0;
+ var v=prompt('Сколько сдал(а) '+D.children[i]+' на сбор от '+D.cols[j].d+'? (0 — не сдал)', cur);
+ if(v===null)return; v=parseInt(v)||0;
+ if(v===cur)return;
+ mutate('Платёж: '+D.children[i]+', сбор '+D.cols[j].d+' = '+fmt(v), function(){ D.pay[i][j]=v; });
+}
+function allPay(j){
+ var n=0;
+ for(var i=0;i<D.children.length;i++){ if(!(D.pay[i]&&D.pay[i][j])){ pushUndo('✓ всем'); D.pay[i][j]=D.defAmt; n++; } }
+ if(!n){ toast('Все уже сдали на этот сбор'); return; }
+ D.log.unshift({t:now(),a:'«✓ всем»: проставлено '+n+' платежей по '+fmt(D.defAmt)+' ₽'}); if(D.log.length>200)D.log.length=200;
+ persist(); render(); scheduleSave();
+ toast('Проставлено '+n+' платёж(ей) по '+fmt(D.defAmt)+' ₽');
+}
+function newCol(){
+ var d=prompt('Дата сбора (например 20.01.27):'); if(!d)return;
+ var a=parseInt(prompt('Сумма сбора с каждого, ₽:', D.defAmt))||D.defAmt;
+ mutate('Новый сбор от '+d+' по '+fmt(a)+' ₽', function(){ D.cols.push({d:d,a:a}); D.children.forEach(function(_,i){ if(!D.pay[i])D.pay[i]=[]; }); });
+}
+function editCol(j){
+ if(!admin){ return; }
+ openModal('<h3>Сбор от '+esc(D.cols[j].d)+'</h3>'
+  +'<label>Дата</label><input id="mD" value="'+esc(D.cols[j].d)+'">'
+  +'<label>Сумма с каждого, ₽</label><input id="mA" type="number" value="'+D.cols[j].a+'">'
+  +'<div class="mrow"><button class="btn rd" onclick="delCol('+j+')">Удалить сбор</button>'
+  +'<button class="btn" onclick="closeModal()">Отмена</button>'
+  +'<button class="btn gr" onclick="saveCol('+j+')">Сохранить</button></div>');
+}
+function saveCol(j){
+ var d=document.getElementById('mD').value.trim(), a=parseInt(document.getElementById('mA').value)||0;
+ if(!d){ toast('Введите дату'); return; }
+ closeModal();
+ mutate('Сбор '+D.cols[j].d+' → '+d+' ('+fmt(a)+' ₽)', function(){ D.cols[j]={d:d,a:a}; });
+}
+function delCol(j){
+ if(!confirm('Удалить сбор от '+D.cols[j].d+' вместе с платежами?'))return;
+ closeModal();
+ mutate('Удалён сбор от '+D.cols[j].d, function(){ D.cols.splice(j,1); D.pay.forEach(function(r){ r.splice(j,1); }); });
+}
+function confirmReset(){
+ openModal('<h3>Сбросить всё?</h3><div class="hint">Все дети, сборы и расходы удалятся, вернётся стартовый набор. Отменить будет нельзя.</div>'
+  +'<div class="mrow"><button class="btn" onclick="closeModal()">Отмена</button><button class="btn rd" onclick="doReset()">Да, сбросить</button></div>');
+}
+function doReset(){
+ closeModal(); pushUndo('сброс');
+ D=defData(); persist(); render(); scheduleSave(); toast('Данные сброшены');
+}
+
+/* ---------- Расходы ---------- */
+function renderExp(){
+ var h='';
+ if(admin){
+  h+='<div class="bar"><input id="eN" placeholder="Название покупки" style="min-width:180px">'
+   +'<input id="eD" placeholder="Дата (16.12.26)" style="width:110px">'
+   +'<input id="eC" type="number" placeholder="Сумма, ₽" style="width:110px">'
+   +'<select id="eG">'+CATS.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select>'
+   +'<button class="btn gr" onclick="addExp()">+ Добавить расход</button></div>';
+ }
+ h+='<div class="bar"><input placeholder="Поиск по покупкам…" value="'+esc(search2)+'" oninput="search2=this.value;render()" style="max-width:240px"></div>';
+ h+='<div class="scroll"><table><tr><th>№</th><th class="name">Название</th><th>Дата</th><th>Категория</th><th>Стоимость</th><th>Остаток в кассе</th>'+(admin?'<th></th>':'')+'</tr>';
+ var t=totals(), run=t.collected, i;
+ var ord=[];
+ for(i=D.exp.length-1;i>=0;i--) ord.push(i);
+ if(admin){
+  h+='<div class="bar"><input id="eN" placeholder="Название покупки" style="min-width:180px">'
+   +'<input id="eD" placeholder="Дата (16.12.26)" style="width:110px">'
+   +'<input id="eC" type="number" placeholder="Сумма, ₽" style="width:110px">'
+   +'<select id="eG">'+CATS.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select>'
+   +'<button class="btn gr" onclick="addExp()">+ Добавить расход</button></div>';
+ }
+ h+='<div class="bar"><input placeholder="Поиск по покупкам…" value="'+esc(search2)+'" oninput="search2=this.value;render()" style="max-width:240px"></div>';
+ h+='<div class="scroll"><table><tr><th>№</th><th class="name">Название</th><th>Дата</th><th>Категория</th><th>Стоимость</th><th>Остаток в кассе</th>'+(admin?'<th></th>':'')+'</tr>';
+ for(i=0;i<ord.length;i++){ var idx=ord[i], e=D.exp[idx];
+  h+='<tr><td>'+(idx+1)+'</td><td class="name">'+esc(e.n)+'</td><td>'+esc(e.d)+'</td><td>'+esc(e.g||'Прочее')+'</td><td>'+fmt(e.c)+'</td><td class="bal">'+fmt(run)+'</td>';
+  if(admin) h+='<td><span class="edit" title="Изменить" onclick="editExp('+idx+')">✏️</span> <span class="del" title="Удалить" onclick="delExp('+idx+')">✕</span></td>';
+  h+='</tr>'; run-=e.c||0;
+ }
+ h+='</table></div>';
+ document.getElementById('view').innerHTML=h;
+}
+function addExp(){
+ var n=document.getElementById('eN').value.trim(), d=document.getElementById('eD').value.trim(),
+     c=parseInt(document.getElementById('eC').value)||0, g=document.getElementById('eG').value;
+ if(!n||!c){ toast('Заполните название и сумму'); return; }
+ mutate('Расход: '+n+' ('+fmt(c)+' ₽)', function(){ D.exp.push({n:n,d:d||'',c:c,g:g}); });
+ document.getElementById('eN').value=''; document.getElementById('eC').value='';
+}
+function editExp(idx){
+ var e=D.exp[idx];
+ openModal('<h3>Изменить расход</h3>'
+  +'<label>Название</label><input id="mN" value="'+esc(e.n)+'">'
+  +'<label>Дата</label><input id="mD" value="'+esc(e.d)+'">'
+  +'<label>Стоимость, ₽</label><input id="mC" type="number" value="'+e.c+'">'
+  +'<label>Категория</label><select id="mG">'+CATS.map(function(c){return '<option'+(c===(e.g||'Прочее')?' selected':'')+'>'+c+'</option>';}).join('')+'</select>'
+  +'<div class="mrow"><button class="btn rd" onclick="delExp('+idx+')">Удалить</button>'
+  +'<button class="btn" onclick="closeModal()">Отмена</button>'
+  +'<button class="btn gr" onclick="saveExp('+idx+')">Сохранить</button></div>');
+}
+function saveExp(idx){
+ var n=document.getElementById('mN').value.trim(), d=document.getElementById('mD').value.trim(),
+     c=parseInt(document.getElementById('mC').value)||0, g=document.getElementById('mG').value;
+ if(!n||!c){ toast('Заполните название и сумму'); return; }
+ closeModal();
+ mutate('Расход «'+D.exp[idx].n+'» изменён', function(){ D.exp[idx]={n:n,d:d,c:c,g:g}; });
+}
+function delExp(idx){
+ if(!confirm('Удалить расход «'+D.exp[idx].n+'»?'))return;
+ mutate('Удалён расход «'+D.exp[idx].n+'»', function(){ D.exp.splice(idx,1); });
+}
+
+/* ---------- Итоги ---------- */
+function renderTot(){
+ var t=totals(), h='';
+ h+='<div class="cards">'
+  +'<div class="card"><div class="t">Собрано</div><div class="v grn" style="color:#2e9e5b">'+fmt(t.collected)+' \u20BD</div></div>'
+  +'<div class="card"><div class="t">Потрачено</div><div class="v" style="color:#c0392b">'+fmt(t.spent)+' \u20BD</div></div>'
+  +'<div class="card"><div class="t">Остаток в кассе</div><div class="v">'+fmt(t.bal)+' \u20BD</div></div>'
+  +'<div class="card"><div class="t">Планируется собрать</div><div class="v">'+fmt(t.planned)+' \u20BD</div></div>'
+  +'</div>';
+ var pc=t.planned?Math.min(100,Math.round(t.collected/t.planned*100)):0;
+ h+='<h3 class="sec">Прогресс сборов — '+pc+'%</h3><div class="prog"><div style="width:'+pc+'%"></div></div>';
+ var byCat={}, cmax=0, i;
+ for(i=0;i<D.exp.length;i++){ var g=D.exp[i].g||'Прочее'; byCat[g]=(byCat[g]||0)+(D.exp[i].c||0); if(byCat[g]>cmax)cmax=byCat[g]; }
+ h+='<h3 class="sec">Куда уходят деньги</h3>';
+ CATS.forEach(function(c){ if(!byCat[c])return; h+='<div class="catrow"><span class="cn">'+c+'</span><div class="cb"><div style="width:'+Math.round(byCat[c]/(cmax||1)*100)+'%"></div></div><span class="cv">'+fmt(byCat[c])+' \u20BD</span></div>'; });
+ if(!cmax) h+='<div class="hint">Пока нет расходов</div>';
+ if(admin){
+  h+='<h3 class="sec">Дети и долги</h3>';
+  h+='<div class="okrow"><label style="font-size:13px"><input type="checkbox"'+(showAll?' checked':'')+' onchange="showAll=this.checked;render()"> Показывать всех (а не только должников)</label></div>';
+  var rows=[];
+  for(i=0;i<D.children.length;i++){ var d=expectedBy(i)-paidBy(i); if(d>0) rows.push({i:i,d:d}); }
+  if(!showAll){ if(!rows.length) h+='<div class="hint">Должников нет — все сдали 🎉</div>'; }
+  else{ for(i=0;i<D.children.length;i++){ var d2=expectedBy(i)-paidBy(i); if(d2<=0) rows.push({i:i,d:d2}); } }
+  rows.sort(function(a,b){return b.d-a.d;});
+  if(rows.length){
+   h+='<div class="scroll"><table><tr><th class="name">Ребёнок</th><th>Внесено</th><th>Долг</th></tr>';
+   rows.forEach(function(r){ var d=r.d;
+    h+='<tr><td class="name">'+esc(D.children[r.i])+'</td><td>'+fmt(paidBy(r.i))+'</td><td class="'+(d>0?'red':'grn')+'">'+(d>0?'— '+fmt(d):'+'+fmt(-d))+'</td></tr>'; });
+   h+='</table></div>';
+  }
+ } else {
+  h+='<div class="hintbox">Список должников видит только админ.</div>';
+ }
+ document.getElementById('view').innerHTML=h;
+}
+
+/* ---------- Дети ---------- */
+function renderKids(){
+ var h='<div class="bar"><input id="kN" placeholder="Имя ребёнка" style="min-width:220px"><button class="btn gr" onclick="addChild()">+ Добавить ребёнка</button></div>';
+ h+='<div class="scroll"><table><tr><th>№</th><th class="name">Имя</th><th>Внесено</th><th></th></tr>';
+ for(var i=0;i<D.children.length;i++){
+  h+='<tr><td>'+(i+1)+'</td><td class="name">'+esc(D.children[i])+'</td><td>'+fmt(paidBy(i))+'</td>'
+   +'<td><span class="del" onclick="delChild('+i+')">✕ удалить</span></td></tr>';
+ }
+ h+='</table></div><div class="hint">Удаление ребёнка удаляет и его платежи. Если ошиблись — верните через «Отменить» во вкладке «Админ».</div>';
+ document.getElementById('view').innerHTML=h;
+}
+function addChild(){
+ var n=document.getElementById('kN').value.trim(); if(!n){ toast('Введите имя'); return; }
+ mutate('Добавлен ребёнок: '+n, function(){ D.children.push(n); });
+}
+function delChild(i){
+ if(!confirm('Удалить '+D.children[i]+' и все его платежи?'))return;
+ mutate('Удалён ребёнок: '+D.children[i], function(){ D.children.splice(i,1); D.pay.splice(i,1); });
+}
+
+/* ---------- Админ ---------- */
+function renderAdm(){
+ var h='';
+ h+='<details open><summary>Облачная база</summary>';
+ h+='<div class="hint">Адрес веб-приложения Apps Script (заканчивается на /exec):</div>';
+ h+='<div class="bar"><input id="cUrl" value="'+esc(CLOUD)+'" style="flex:1;min-width:260px"><button class="btn or" onclick="connectCloud()">Подключить</button></div>';
+ h+='<div class="hint" id="cStat"></div>';
+ h+='<div class="hintbox"><b>Как подключить (если ещё не подключено):</b><br>1. Google Таблица → Расширения → Apps Script → вставьте код из файла server-zvezdochka.txt → Сохранить.<br>2. Развернуть → Новое развертывание → тип «Веб-приложение» → доступ «Все» → Развернуть.<br>3. Скопируйте адрес, заканчивающийся на /exec, и вставьте здесь.<br><br>Если данные не сохраняются и пишет «неверный пароль»:<br>— в редакторе Apps Script выберите функцию <b>resetPassword</b> и нажмите «Выполнить» — пароль вернётся к «zvezdochka»;<br>— после правок кода не забудьте: Развернуть → Управление развертываниями → карандаш → «Новая версия» → Развернуть.</div>';
+ h+='</details>';
+ h+='<details open><summary>Управление</summary><div class="bar">';
+ h+='<button class="btn" onclick="undo()">↩ Отменить последнее действие</button>';
+ h+='<button class="btn gr" onclick="remindDebt()">Напоминание должникам</button>';
+ h+='<button class="btn" onclick="backupDl()">Резервная копия</button>';
+ h+='<button class="btn" onclick="document.getElementById(\'fup\').click()">Загрузить копию</button>';
+ h+='<input type="file" id="fup" accept=".json" onchange="backupUl(this)">';
+ h+='<button class="btn" onclick="askPass()">Сменить пароль</button>';
+ h+='</div><div class="hint">Пароль действует на всех устройствах, где открыт сайт.</div></details>';
+ h+='<details open><summary>Журнал изменений (последние 30)</summary>';
+ if(!D.log.length) h+='<div class="hint">Пока пусто</div>';
+ D.log.slice(0,30).forEach(function(e){ h+='<div class="jr"><b>'+esc(e.t)+'</b> — '+esc(e.a)+'</div>'; });
+ h+='</details>';
+ document.getElementById('view').innerHTML=h;
+ renderCloudStat();
+}
+function askPass(){
+ openModal('<h3>Сменить пароль админа</h3><label>Новый пароль</label><input id="p1" type="password">'
+  +'<div class="mrow"><button class="btn" onclick="closeModal()">Отмена</button><button class="btn gr" onclick="doPass()">Сохранить</button></div>');
+}
+function doPass(){
+ var p=document.getElementById('p1').value;
+ if(!p){ toast('Пароль не может быть пустым'); return; }
+ closeModal();
+ mutate('Сменён пароль админа', function(){ D.password=p; });
+ toast('Пароль изменён — действует везде после отправки в облако');
+}
+function remindDebt(){
+ var txt='Здравствуйте! Напоминалка по сборам группы «Звёздочка» 🌟\n';
+ var any=false, lines=[];
+ for(var i=0;i<D.children.length;i++){ var d=expectedBy(i)-paidBy(i); if(d>0){ any=true; lines.push('• '+D.children[i]+': — '+fmt(d)+' ₽'); } }
+ if(!any){ toast('Должников нет 🎉'); return; }
+ txt+=lines.join('\n')+'\nВсего не хватает: '+fmt((function(){var s=0;for(var i=0;i<D.children.length;i++){var d=expectedBy(i)-paidBy(i);if(d>0)s+=d;}return s;})())+' \u20BD\nСпасибо!';
+ var done=function(){ toast('Текст напоминания скопирован — вставьте в чат'); };
+ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ fallbackCopy(txt,done); });
+ else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+ var ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select();
+ try{ document.execCommand('copy'); done(); }catch(e){ toast('Не удалось скопировать — текст в журнале'); }
+ document.body.removeChild(ta);
+}
+function backupDl(){
+ var blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
+ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='zvezdochka-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+ toast('Копия скачана');
+}
+function backupUl(inp){
+ var f=inp.files[0]; if(!f)return;
+ var r=new FileReader();
+ r.onload=function(){ try{ var j=JSON.parse(r.result); if(!j.children) throw 0; mutate('Загружена резервная копия', function(){ D=j; }); toast('Копия загружена'); }catch(e){ toast('Это не файл копии приложения'); } };
+ r.readAsText(f);
+}
+function csvPay(){
+ var s='\uFEFFРебёнок;'+D.cols.map(function(c){return 'Сбор '+c.d;}).join(';')+';Внесено;Долг\n';
+ for(var i=0;i<D.children.length;i++){
+  s+=D.children[i]+';'+D.cols.map(function(c,j){return (D.pay[i]&&D.pay[i][j])||0;}).join(';')+';'+paidBy(i)+';'+(expectedBy(i)-paidBy(i))+'\n';
+ }
+ dl(s,'zvezdochka-sbory.csv');
+}
+function csvExp(){
+ var s='\uFEFFНазвание;Дата;Категория;Стоимость\n';
+ D.exp.forEach(function(e){ s+=e.n+';'+e.d+';'+(e.g||'Прочее')+';'+e.c+'\n'; });
+ dl(s,'zvezdochka-rashody.csv');
+}
+function dl(s,name){ var blob=new Blob([s],{type:'text/csv;charset=utf-8'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+
+/* ---------- модалки ---------- */
+function openModal(html){ document.getElementById('mbox').innerHTML=html; document.getElementById('modal').className='show'; }
+function closeModal(){ document.getElementById('modal').className=''; }
+function showLogin(msg){
+ openModal('<h3>Вход админа</h3>'+(msg?'<div class="hintbox">'+esc(msg)+'</div>':'<div class="hint">Регистрация не нужна — просто введите пароль.</div>')
+  +'<label>Пароль</label><input id="lp" type="password" onkeydown="if(event.key===\'Enter\')doLogin()">'
+  +'<div class="mrow"><button class="btn" onclick="closeModal()">Отмена</button><button class="btn gr" onclick="doLogin()">Войти</button></div>');
+ setTimeout(function(){ var el=document.getElementById('lp'); if(el)el.focus(); },50);
+}
+function doLogin(){
+ var p=document.getElementById('lp').value;
+ if(p===D.password){ setSession(true); admin=true; closeModal(); render(); toast('Режим админа включён'); }
+ else openModal('<h3>Вход админа</h3><div class="hintbox">Неверный пароль.</div><div class="hint">Если пароль разошёлся с облаком: в редакторе Apps Script выберите функцию <b>resetPassword</b> и нажмите «Выполнить» — пароль снова станет «zvezdochka».</div>'
+  +'<label>Пароль</label><input id="lp" type="password" onkeydown="if(event.key===\'Enter\')doLogin()">'
+  +'<div class="mrow"><button class="btn" onclick="closeModal()">Отмена</button><button class="btn gr" onclick="doLogin()">Войти</button></div>');
+}
+
+/* ---------- облако ---------- */
+function connectCloud(){
+ var u=document.getElementById('cUrl').value.trim();
+ if(!u){ toast('Вставьте адрес /exec'); return; }
+ if(u.indexOf('script.google.com')<0){ toast('Это не адрес Apps Script'); return; }
+ CLOUD=u; try{ localStorage.setItem(LSC,u); }catch(e){}
+ cloudEmpty=false; cloudVer=-1; renderCloudStat(); toast('Подключаюсь к облаку…');
+ cloudPull(true);
+}
+function renderCloudStat(){
+ var el=document.getElementById('cStat'); if(!el)return;
+ el.textContent=CLOUD? ('Подключено: '+CLOUD.slice(0,60)+'…') : 'Облако не подключено.';
+}
+function badgeState(txt,cls){ var b=document.getElementById('bCloud'); b.textContent=txt; b.className='badge click'+(cls?' '+cls:''); }
+function updateCloudBadge(){
+ if(!CLOUD){ badgeState('☁ База: не подключена',''); return; }
+ if(lastErr){ badgeState('☁ ошибка — нажмите','err'); return; }
+ if(saving){ badgeState('☁ сохраняю…','pend'); return; }
+ if(pending){ badgeState('☁ есть несохранённое ●','pend'); return; }
+ if(lastSave){ badgeState('☁ сохранено в '+lastSave,''); return; }
+ badgeState('☁ База: подключена ✓','');
+}
+function cloudBadgeClick(){
+ if(lastErr) openModal('<h3>Облако: ошибка</h3><div class="hintbox">'+esc(lastErr)+'</div><div class="mrow"><button class="btn" onclick="closeModal();lastErr=null;render()">Закрыть</button></div>');
+ else if(pending) pushNow(true);
+}
+function scheduleSave(){
+ if(!admin||!CLOUD){ return; }
+ pending=true; updateCloudBadge();
+ clearTimeout(autoTimer); autoTimer=setTimeout(function(){ pushNow(false); },1500);
+}
+function setErr(msg){ lastErr=msg; pending=false; saving=false; updateCloudBadge(); }
+async function pushNow(manual){
+ if(!CLOUD){ if(manual)toast('Сначала подключите облако во вкладке «Админ»'); return; }
+ if(!admin){ if(manual)toast('Отправка доступна только админу'); return; }
+ pending=false; saving=true; updateCloudBadge();
  try{
-  const r=await fetch(u); const t=await r.text();
-  let j=null; try{j=JSON.parse(t);}catch(e){}
-  if(j&&j.kids&&j.kids.length) d.textContent="Связь есть! В базе данные от "+fmtTime(j.updatedAt)+", детей: "+j.kids.length+".";
-  else if(j) d.textContent="Связь есть! База пока пуста — нажмите «Отправить сейчас», чтобы загрузить туда данные.";
-  else d.textContent="Связь есть, но ответ непонятный: "+t.slice(0,120);
- }catch(e){ d.textContent=diag(e); }
-};
-document.getElementById("bSend").onclick=()=>{
- if(!isAdmin()){openLogin();return;}
- if(!CLOUD){toast("Облако не подключено — настройте во вкладке «Админ»");return;}
- pushCloud(true);
-};
-document.getElementById("bRefresh").onclick=async()=>{
- if(!CLOUD){toast("Облако не подключено");return;}
- const ok=await pullCloud(false);
- if(!ok&&!cloudErr)toast("Данные уже самые свежие");
-};
-document.getElementById("hCloud").onclick=hCloudClick;
+  var r=await fetch(CLOUD,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({password:D.password,action:'save',data:D})});
+  var j=await r.json();
+  if(j.ok){
+   saving=false; pending=false; lastSave=now(); lastErr=null; cloudEmpty=false;
+   if(j.version) D.version=j.version;
+   persist(); updateCloudBadge();
+   if(manual){ toast('✓ Данные отправлены в облако'); var b=document.getElementById('btnPush'); b.textContent='✓ Сохранено в '+lastSave; setTimeout(function(){ render(); },2500); }
+  } else if(j.error==='wrong_password'){
+   setErr('Сервер не принял данные: неверный пароль. Откройте Apps Script (Расширения → Apps Script в вашей Таблице), выберите функцию resetPassword и нажмите «Выполнить» — пароль снова станет «zvezdochka». Затем войдите с ним.');
+  } else if(j.error==='stale'){
+   setErr('В облаке более новая версия данных. Нажмите «Обновить» в шапке — свежие данные подгрузятся, ваши правки не потеряются.');
+  } else setErr('Сервер ответил ошибкой: '+j.error);
+ }catch(e){ setErr('Нет связи с облаком. Проверьте: 1) интернет; 2) в развертывании доступ «Все»; 3) после правок кода опубликована «Новая версия». '+e.message); }
+ saving=false; updateCloudBadge();
+}
+async function cloudPull(manual){
+ if(!CLOUD){ if(manual) toast('Облако не подключено — вкладка «Админ»'); return; }
+ if(saving||pending){ if(manual)toast('Сначала отправятся несохранённые правки'); return; }
+ try{
+  updateCloudBadge();
+  var r=await fetch(CLOUD);
+  var j=await r.json();
+  if(!j.ok){ setErr('Сервер ответил ошибкой: '+j.error); return; }
+  lastErr=null;
+  var srv=j.data;
+  if(srv&&srv.password) srvPassword=srv.password;
+  var has=!!(srv&&srv.children&&srv.children.length);
+  cloudEmpty=!has;
+  if(has){
+   cloudVer=srv.version||0;
+   if(cloudVer>D.version){
+    var mine=(D.version>0);
+    D=srv; persist(); render();
+    if(manual) toast('Загружены данные из облака (версия '+cloudVer+')');
+    return;
+   }
+  }
+  updateCloudBadge();
+  if(manual){
+   if(cloudEmpty){ if(admin){ toast('Облако пустое — нажмите «Отправить сейчас», чтобы загрузить ваши данные'); render(); } else toast('Облако пока пустое'); }
+   else toast('Данные актуальны');
+  }
+ }catch(e){
+  setErr('Нет связи с облаком. Проверьте: 1) интернет; 2) в развертывании доступ «Все»; 3) скрипт опубликован. '+e.message);
+ }
+}
+var srvPassword=null;
+function guard(fn){
+ return function(){ if(!admin){ showLogin('Редактирование доступно только админу'); return; } fn(); };
+}
+/* защита гостей от правок уже встроена в функции редактирования через showLogin */
 
-/* ===== старт ===== */
-loadLocal();
-setAdmin(isAdmin());
-render();
-cloudUI(D.updatedAt?"ok":"none");
-pullCloud(true);
+window.addEventListener('error',function(){});
+(function init(){
+ render();
+ cloudPull(false);
+ setInterval(function(){ if(!admin&&!saving&&!pending) cloudPull(false); },60000);
+})();
 </script>
 </body>
 </html>
