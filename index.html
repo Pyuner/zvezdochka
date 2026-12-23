@@ -165,7 +165,7 @@ ul.kids li:last-child{border-bottom:none}
   <button class="orange" id="bCsv2">Скачать расходы (CSV)</button>
   <button class="warn admonly" id="bReset">Сбросить всё</button>
  </div>
- <input class="search" id="qPay" placeholder="Поиск по имени…">
+ <input class="search" id="qPay" placeholder="Поиск по имени…" autocomplete="off" spellcheck="false">
  <p class="hint">Нажмите на пустую клетку — запишется сумма сбора. Нажмите на заполненную — откроется окно исправления. Клик по заголовку сбора (в админке) — изменить дату, сумму или удалить сбор.</p>
  <div class="wrap"><table id="tPay"></table></div>
 </section>
@@ -425,8 +425,9 @@ function drawPay(){
  tr0.appendChild(el("th",null,"Внесено"));
  tr0.appendChild(el("th",null,"Долг"));
  tb.appendChild(tr0);
+ let shown=0;
  D.kids.forEach(k=>{
-  if(q&&!k.toLowerCase().includes(q))return;
+  if(q&&!k.toLowerCase().includes(q))return; shown++;
   const tr=el("tr"); tr.appendChild(el("td","name",k));
   D.dates.forEach(x=>{
    const v=paid(k,x.d), s=+x.s||D.std;
@@ -448,6 +449,8 @@ function drawPay(){
   tr.appendChild(el("td",st.diff<0?"debt":st.diff>0?"over":"tot",st.diff===0?"—":(st.diff>0?"+":"")+fmt(st.diff)));
   tb.appendChild(tr);
  });
+ if(q&&!shown){const nr=el("tr"); const nd=el("td","name","Ничего не найдено");
+  nd.colSpan=D.dates.length+3; nr.appendChild(nd); tb.appendChild(nr);}
  const fr=el("tfoot"); const tr=el("tr");
  tr.appendChild(el("td","name","Итого собрано"));
  D.dates.forEach(x=>{tr.appendChild(el("td",null,fmt(D.kids.reduce((a,k)=>a+paid(k,x.d),0))));});
