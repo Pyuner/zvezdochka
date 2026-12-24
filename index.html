@@ -271,8 +271,8 @@ function applyAdmin(){
  $('fee-admin-bar').style.display=admin?'':'none';
  $('fee-hint').style.display=admin?'':'none';
  $('searchwrap').style.display=admin?'':'none';
- $('fees-table-wrap').style.display=admin?'':'none';
- $('fees-guest').style.display=admin?'none':'';
+ $('fees-table-wrap').style.display='';
+ $('fees-guest').style.display='none';
  $('exp-admin-bar').style.display=admin?'':'none';
  $('tot-admin').style.display=admin?'':'none';
  buildNav();
@@ -294,25 +294,17 @@ function renderHeader(){const t=totals();$('h-bal').textContent=fmt(t.bal);$('h-
 function debtOf(c){const need=D.collections.reduce((s,x)=>s+(x.a||0),0);const got=c.p.reduce((a,b)=>a+(b||0),0);return need-got}
 
 function renderFees(){
- if(!admin){ // guest: simple list of collections
-  const el=$('fees-guest');
-  if(!D.collections.length){el.innerHTML='<div class="empty">Сборов пока нет.</div>';return}
-  el.innerHTML=D.collections.map((c,i)=>{
-   const got=D.children.reduce((s,ch)=>s+((ch.p||[])[i]||0),0);
-   const full=got>=c.a*D.children.length;
-   return '<div class="exrow"><div class="t">Сбор '+c.d+' — '+nfmt(c.a)+' ₽ с человека</div><div><span class="badge '+(full?'ok':'bad')+'">'+nfmt(got)+' из '+nfmt(c.a*D.children.length)+' ₽</span></div></div>';
-  }).join('');
-  return;
- }
- const q=($('search').value||'').trim().replace(/https?:\/\/\S+/gi,'').trim().toLowerCase();
+ const ro=!admin;
+ const q=ro?'':($('search').value||'').trim().replace(/https?:\/\/\S+/gi,'').trim().toLowerCase();
  let rows=D.children.filter(c=>!q||c.n.toLowerCase().includes(q));
- let html='<table><tr><th class="name">Ребёнок</th>'+D.collections.map((c,i)=>'<th class="ch" onclick="openColl('+i+')">Сбор '+c.d+' ('+nfmt(c.a)+' ₽)</th>').join('')+'<th>Внесено</th><th>Долг</th></tr>';
+ if(!D.children.length&&!D.collections.length){$('fees-table-wrap').innerHTML='<div class="empty">Сборов пока нет.</div>';$('fees-cards').innerHTML='';return}
+ let html='<table><tr><th class="name">Ребёнок</th>'+D.collections.map((c,i)=>'<th class="ch"'+(ro?'':' onclick="openColl('+i+')"')+'">Сбор '+c.d+' ('+nfmt(c.a)+' ₽)</th>').join('')+'<th>Внесено</th><th>Долг</th></tr>';
  rows.forEach(c=>{
   const got=c.p.reduce((a,b)=>a+(b||0),0);const debt=debtOf(c);
   html+='<tr><td class="name">'+esc(c.n)+'</td>'+D.collections.map((col,j)=>{
    const v=(c.p||[])[j]||0;
    const cls='pay'+(v===0?' zero':'');
-   return '<td class="'+cls+'" onclick="openCell(\''+esc(c.n)+'\','+j+')">'+(v?(v<0?'-'+nfmt(-v):nfmt(v)):'—')+'</td>';
+   return '<td class="'+cls+'"'+(ro?'':' onclick="openCell(\''+esc(c.n)+'\','+j+')"')+'>'+(v?(v<0?'-'+nfmt(-v):nfmt(v)):'—')+'</td>';
   }).join('')+'<td>'+nfmt(got)+'</td><td class="'+(debt>0?'neg':'')+'">'+(debt>0?'-'+nfmt(debt):'—')+'</td></tr>';
  });
  if(!rows.length)html+='<tr><td colspan="'+(D.collections.length+3)+'" class="empty">Ничего не найдено</td></tr>';
@@ -323,7 +315,7 @@ function renderFees(){
  rows.forEach(c=>{const debt=debtOf(c);
   ch+='<div class="mcard"><div class="nm">'+esc(c.n)+(debt>0?'<span class="badge bad">Долг '+nfmt(debt)+' ₽</span>':(D.collections.length?'<span class="badge ok">Всё сдано</span>':''))+'</div>';
   D.collections.forEach((col,j)=>{const v=(c.p||[])[j]||0;
-   ch+='<div class="mrow"><span class="lbl">Сбор '+col.d+' ('+nfmt(col.a)+' ₽)</span><span class="cell '+(v?'p':'z')+'" onclick="openCell(\''+esc(c.n)+'\','+j+')">'+(v?nfmt(v):'—')+'</span></div>';
+   ch+='<div class="mrow"><span class="lbl">Сбор '+col.d+' ('+nfmt(col.a)+' ₽)</span><span class="cell '+(v?'p':'z')+'"'+(ro?'':' onclick="openCell(\''+esc(c.n)+'\','+j+')"')+'>'+(v?nfmt(v):'—')+'</span></div>';
   });
   ch+='</div>';
  });
@@ -377,7 +369,7 @@ function addExpense(){const n=$('ex-name').value.trim(),d=$('ex-date').value.tri
 function delExpense(i){if(!confirm('Удалить расход «'+D.expenses[i].n+'»?'))return;pushUndo();D.expenses.splice(i,1);persist();renderAll()}
 function addKid(){const n=$('kid-name').value.trim();if(!n)return;pushUndo();D.children.push({n,p:D.collections.map(()=>0)});$('kid-name').value='';persist();renderAll()}
 function delKid(i){if(!confirm('Удалить ребёнка «'+D.children[i].n+'»?'))return;pushUndo();D.children.splice(i,1);persist();renderAll()}
-function resetAll(){if(!confirm('Точно стереть ВСЕ данные? Сначала сделайте резервную копию!'))return;pushUndo();D={collections:[],children:[],expenses:[],pw:D.pw,def:D.def};persist(true);renderAll()}
+function resetAll(){if(!confirm('Точно стереть ВСЕ данные? Сначала сделайте резервную копию!'))return;pushUndo();forceEmpty=true;D={collections:[],children:[],expenses:[],pw:D.pw,def:D.def};persist();renderAll()}
 
 function undo(){if(!undoStack.length){toast('Нечего отменять');return}D=undoStack.pop();persist();renderAll();toast('Действие отменено')}
 
@@ -426,28 +418,25 @@ async function loadRemote(){
   const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data&limit=1');
   if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
-  let remoteHasData=false;
   if(j.length){rowId=j[0].id;const d=j[0].data;
-   if(d&&d.children&&d.children.length){D=Object.assign({pw:null,def:500},d);remoteHasData=true}
+   if(d&&d.children)D=Object.assign({pw:null,def:500},d);
   }
-  if(remoteHasData)badge(true,'☁ База: сохранено в Supabase');
-  else if(D.children.length){badge(false,'☁ База пустая — показана локальная копия');if(admin)setTimeout(()=>saveRemote(),300)}
-  else badge(true,'☁ База: подключена');
+  badge(true,'☁ База: сохранено в Supabase');
   return true;
  }catch(e){badge(false,'☁ База: нет связи');return false}
 }
-let saveT=null;
-function persist(force){
+let saveT=null,forceEmpty=false;
+function persist(){
  try{localStorage.setItem('zv_data',JSON.stringify(D))}catch(e){}
  if(!admin){badge(true,'☁ Гость: только просмотр, без записи в базу');return}
+ const empty=!D.collections.length&&!D.children.length&&!D.expenses.length;
+ if(empty&&!forceEmpty){badge(false,'☁ Запись заблокирована: данные пустые');return}
+ forceEmpty=false;
  badge(true,'☁ Сохранено…');
  clearTimeout(saveT);
- saveT=setTimeout(()=>saveRemote(force),400);
+ saveT=setTimeout(saveRemote,400);
 }
-async function saveRemote(force){
- if(!admin)return;
- const isEmpty=!D.children.length&&!D.collections.length&&!D.expenses.length;
- if(isEmpty&&!force){badge(true,'☁ Запись заблокирована: данные пустые');return}
+async function saveRemote(){
  try{
   const body=JSON.stringify({data:D});
   let r;
@@ -532,7 +521,8 @@ async function refreshAll(){
  try{const s=JSON.parse(localStorage.getItem('zv_data')||'null');if(s&&s.children)D=Object.assign({pw:null,def:500},s)}catch(e){}
  admin=localStorage.getItem('zv_admin')==='1';
  applyAdmin();setTab('fees');
- await loadRemote();
+ const ok=await loadRemote();
+ if(ok){persist()}
  renderAll();renderJournal();
  logVisit();
 })();
