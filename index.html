@@ -377,7 +377,7 @@ function addExpense(){const n=$('ex-name').value.trim(),d=$('ex-date').value.tri
 function delExpense(i){if(!confirm('Удалить расход «'+D.expenses[i].n+'»?'))return;pushUndo();D.expenses.splice(i,1);persist();renderAll()}
 function addKid(){const n=$('kid-name').value.trim();if(!n)return;pushUndo();D.children.push({n,p:D.collections.map(()=>0)});$('kid-name').value='';persist();renderAll()}
 function delKid(i){if(!confirm('Удалить ребёнка «'+D.children[i].n+'»?'))return;pushUndo();D.children.splice(i,1);persist();renderAll()}
-function resetAll(){if(!confirm('Точно стереть ВСЕ данные? Сначала сделайте резервную копию!'))return;pushUndo();D={collections:[],children:[],expenses:[],pw:D.pw,def:D.def};persist();renderAll()}
+function resetAll(){if(!confirm('Точно стереть ВСЕ данные? Сначала сделайте резервную копию!'))return;pushUndo();D={collections:[],children:[],expenses:[],pw:D.pw,def:D.def};persist(true);renderAll()}
 
 function undo(){if(!undoStack.length){toast('Нечего отменять');return}D=undoStack.pop();persist();renderAll();toast('Действие отменено')}
 
@@ -426,21 +426,28 @@ async function loadRemote(){
   const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data&limit=1');
   if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
+  let remoteHasData=false;
   if(j.length){rowId=j[0].id;const d=j[0].data;
-   if(d&&d.children)D=Object.assign({pw:null,def:500},d);
+   if(d&&d.children&&d.children.length){D=Object.assign({pw:null,def:500},d);remoteHasData=true}
   }
-  badge(true,'☁ База: сохранено в Supabase');
+  if(remoteHasData)badge(true,'☁ База: сохранено в Supabase');
+  else if(D.children.length){badge(false,'☁ База пустая — показана локальная копия');if(admin)setTimeout(()=>saveRemote(),300)}
+  else badge(true,'☁ База: подключена');
   return true;
  }catch(e){badge(false,'☁ База: нет связи');return false}
 }
 let saveT=null;
-function persist(){
+function persist(force){
  try{localStorage.setItem('zv_data',JSON.stringify(D))}catch(e){}
+ if(!admin){badge(true,'☁ Гость: только просмотр, без записи в базу');return}
  badge(true,'☁ Сохранено…');
  clearTimeout(saveT);
- saveT=setTimeout(saveRemote,400);
+ saveT=setTimeout(()=>saveRemote(force),400);
 }
-async function saveRemote(){
+async function saveRemote(force){
+ if(!admin)return;
+ const isEmpty=!D.children.length&&!D.collections.length&&!D.expenses.length;
+ if(isEmpty&&!force){badge(true,'☁ Запись заблокирована: данные пустые');return}
  try{
   const body=JSON.stringify({data:D});
   let r;
@@ -457,10 +464,21 @@ $('dbbadge').onclick=()=>{if(admin){setTab('admin')}else{toast('Админка �
 async function checkConn(){
  $('conn-out').textContent='Проверяю…';
  try{
-  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data&limit=1');
-  const j=await r.json();
-  const okData=j.length&&j[0].data&&j[0].data.children;
-  $('conn-out').textContent='База отвечает (HTTP '+r.status+'). Таблица zvezdochka доступна. Строка данных найдена. Детей в базе: '+(okData?j[0].data.children.length:0);
+  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id&limit=1');
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){
+   const msg=(j&&(j.message||(j[0]&&j[0].message)))||('HTTP '+r.status);
+   $('conn-out').textContent='Ошибка от БД: '+msg;
+   return;
+  }
+  let extra='';
+  if(j&&j.length)extra='. Строка данных найдена';
+  const s=await fetch(SUPA+'/visits?apikey='+KEY+'&select=at&order=at.desc&limit=1');
+  if(s.ok){
+   const sv=await s.json().catch(()=>[]);
+   if(sv&&sv.length)extra+='. Последний визит: '+new Date(sv[0].at).toLocaleString('ru-RU');
+  }
+  $('conn-out').textContent='База отвечает (HTTP '+r.status+'). Таблица zvezdochka доступна'+extra;
  }catch(e){$('conn-out').textContent='Ошибка связи: '+e.message}
 }
 
@@ -514,8 +532,7 @@ async function refreshAll(){
  try{const s=JSON.parse(localStorage.getItem('zv_data')||'null');if(s&&s.children)D=Object.assign({pw:null,def:500},s)}catch(e){}
  admin=localStorage.getItem('zv_admin')==='1';
  applyAdmin();setTab('fees');
- const ok=await loadRemote();
- if(ok){persist()}
+ await loadRemote();
  renderAll();renderJournal();
  logVisit();
 })();
