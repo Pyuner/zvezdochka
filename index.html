@@ -423,7 +423,7 @@ function changePass(){
 function badge(ok,txt){const b=$('dbbadge');b.classList.toggle('err',!ok);b.textContent=txt}
 async function loadRemote(){
  try{
-  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data,updated&limit=1');
+  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data&limit=1');
   if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   if(j.length){rowId=j[0].id;const d=j[0].data;
@@ -442,10 +442,10 @@ function persist(){
 }
 async function saveRemote(){
  try{
-  const body=JSON.stringify({data:D,updated:new Date().toISOString()});
+  const body=JSON.stringify({data:D});
   let r;
   if(rowId!=null){r=await fetch(SUPA+'/zvezdochka?id=eq.'+rowId,{method:'PATCH',headers:HDRS,body})}
-  else{r=await fetch(SUPA+'/zvezdochka',{method:'POST',headers:Object.assign({'Prefer':'return=representation'},HDRS),body:JSON.stringify({data:D,updated:new Date().toISOString()})});
+  else{r=await fetch(SUPA+'/zvezdochka',{method:'POST',headers:Object.assign({'Prefer':'return=representation'},HDRS),body:JSON.stringify({data:D})});
    const j=await r.json().catch(()=>[]);if(j&&j[0]&&j[0].id)rowId=j[0].id;
   }
   if(!r.ok)throw new Error('HTTP '+r.status);
@@ -456,21 +456,22 @@ $('dbbadge').onclick=()=>{if(admin){setTab('admin')}else{toast('Админка �
 
 async function checkConn(){
  $('conn-out').textContent='Проверяю…';
- function show(st,txt){
-  let msg='';try{const j=JSON.parse(txt);msg=j.message||j.error||j.hint||txt}catch(e){msg=txt}
-  $('conn-out').textContent='База отвечает (HTTP '+st+'). '+(st===200?'':'Ответ базы: ')+String(msg).slice(0,300);
- }
  try{
-  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data,updated&limit=1');
-  const body=await r.text();
-  if(!r.ok){show(r.status,body);return}
-  let j=null;try{j=JSON.parse(body)}catch(e){}
-  if(!Array.isArray(j)){show(r.status,body);return}
-  $('conn-out').textContent='База отвечает (HTTP '+r.status+'). Строк с данными: '+j.length+(j.length?', последняя запись: '+(j[0].updated||'—'):'');
-  try{
-   const r2=await fetch(SUPA+'/visits?apikey='+KEY+'&select=at&order=at.desc&limit=10000');
-   if(r2.ok){const v=await r2.json();$('conn-out').textContent+='; посещений в счётчике: '+(Array.isArray(v)?v.length:'—')}
-  }catch(e){}
+  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id&limit=1');
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){
+   const msg=(j&&(j.message||(j[0]&&j[0].message)))||('HTTP '+r.status);
+   $('conn-out').textContent='Ошибка от БД: '+msg;
+   return;
+  }
+  let extra='';
+  if(j&&j.length)extra='. Строка данных найдена';
+  const s=await fetch(SUPA+'/visits?apikey='+KEY+'&select=at&order=at.desc&limit=1');
+  if(s.ok){
+   const sv=await s.json().catch(()=>[]);
+   if(sv&&sv.length)extra+='. Последний визит: '+new Date(sv[0].at).toLocaleString('ru-RU');
+  }
+  $('conn-out').textContent='База отвечает (HTTP '+r.status+'). Таблица zvezdochka доступна'+extra;
  }catch(e){$('conn-out').textContent='Ошибка связи: '+e.message}
 }
 
@@ -485,21 +486,16 @@ async function logVisit(){
 }
 async function loadStats(){
  const ids=['v-day','v-week','v-month','v-year'];ids.forEach(i=>$(i).textContent='…');
- let j=null;
- for(const lim of [20000,1000]){
-  try{
-   const r=await fetch(SUPA+'/visits?apikey='+KEY+'&select=at&order=at.desc&limit='+lim);
-   if(!r.ok){j='HTTP '+r.status;continue}
-   j=await r.json();
-   if(Array.isArray(j))break;
-  }catch(e){j=e.message}
- }
- if(!Array.isArray(j)){ids.forEach(i=>$(i).textContent='—');console.error('Статистика:',j);return}
- const now=new Date();
- const marks=[new Date(now.getFullYear(),now.getMonth(),now.getDate()),new Date(now.getTime()-7*864e5),new Date(now.getTime()-30*864e5),new Date(now.getTime()-365*864e5)];
- const cnt=[0,0,0,0];
- j.forEach(x=>{const t=new Date(x.at).getTime();marks.forEach((m,i)=>{if(t>=m.getTime())cnt[i]++})});
- $('v-day').textContent=cnt[0];$('v-week').textContent=cnt[1];$('v-month').textContent=cnt[2];$('v-year').textContent=cnt[3];
+ try{
+  const r=await fetch(SUPA+'/visits?apikey='+KEY+'&select=at&order=at.desc&limit=20000');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const now=new Date();
+  const marks=[new Date(now.getFullYear(),now.getMonth(),now.getDate()),new Date(now.getTime()-7*864e5),new Date(now.getTime()-30*864e5),new Date(now.getTime()-365*864e5)];
+  const cnt=[0,0,0,0];
+  j.forEach(x=>{const t=new Date(x.at).getTime();marks.forEach((m,i)=>{if(t>=m.getTime())cnt[i]++})});
+  $('v-day').textContent=cnt[0];$('v-week').textContent=cnt[1];$('v-month').textContent=cnt[2];$('v-year').textContent=cnt[3];
+ }catch(e){ids.forEach(i=>$(i).textContent='—')}
 }
 
 /* ---------- Журнал ---------- */
