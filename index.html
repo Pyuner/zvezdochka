@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Звёздочка — учёт сборов и расходов</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--or:#f08c1e;--or2:#e07b0a;--bg:#faf6ef;--card:#ffffff;--grn:#1d7a3a;--grnbg:#e2f2e6;--red:#c0392b;--redbg:#fbe4e0;--ink:#2b2620;--mut:#8a8378;--line:#e8e1d5}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -237,11 +238,16 @@ h2{font-size:18px;margin-bottom:10px}
 <div id="toast"></div>
 
 <script>
-const SUPA='https://oxdtbfdpvsmoztldvthm.supabase.co/rest/v1';
+const SUPA_URL='https://oxdtbfdpvsmoztldvthm.supabase.co';
+const SUPA=SUPA_URL+'/rest/v1';
 const KEY='sb_publishable_h3y8d6UY-uLNxLWgImZxfg_uBD1TkY-';
-const HDRS={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+const ADMIN_EMAIL='admin@zvezdochka.app';
+const sb=window.supabase.createClient(SUPA_URL,KEY);
+let sbSession=null;
+const HDRS={'apikey':KEY,'Content-Type':'application/json'};
+function authHdrs(){const t=(sbSession&&sbSession.access_token)||KEY;return{'apikey':KEY,'Authorization':'Bearer '+t,'Content-Type':'application/json'}}
 
-let D={collections:[],children:[],expenses:[],pw:null,def:500};
+let D={collections:[],children:[],expenses:[],def:500};
 let undoStack=[];let admin=false;let tab='fees';let rowId=null;
 let cellPos=null;let collPos=null;
 
@@ -252,6 +258,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');
 function closeModal(id){$(id).classList.remove('open')}
 function parseD(s){if(!s)return null;const m=s.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1])}
 function clone(x){return JSON.parse(JSON.stringify(x))}
+function cleanD(x){const o=Object.assign({def:500},x||{});delete o.pw;return o}
 function pushUndo(){undoStack.push(clone(D));if(undoStack.length>50)undoStack.shift()}
 function totals(){const col=D.children.reduce((s,c)=>s+c.p.reduce((a,b)=>a+(b||0),0),0);const exp=D.expenses.reduce((s,e)=>s+(e.cost||0),0);const plan=D.collections.reduce((s,c)=>s+(c.a||0)*D.children.length,0);return{col,exp,bal:col-exp,plan}}
 
@@ -277,12 +284,17 @@ function applyAdmin(){
  $('tot-admin').style.display=admin?'':'none';
  buildNav();
 }
-function doLogin(){
- if($('pw-in').value===(D.pw||'zvezdochka')){admin=true;localStorage.setItem('zv_admin','1');$('pw-in').value='';closeModal('m-login');applyAdmin();setTab(tab);toast('Вы вошли как администратор')}
- else toast('Неверный пароль');
+async function doLogin(){
+ const pw=$('pw-in').value;
+ try{
+  const {data,error}=await sb.auth.signInWithPassword({email:ADMIN_EMAIL,password:pw});
+  if(error)throw error;
+  sbSession=data.session;admin=true;
+  $('pw-in').value='';closeModal('m-login');applyAdmin();setTab(tab);toast('Вы вошли как администратор');
+ }catch(e){toast('Неверный пароль')}
 }
 function openLogin(){$('m-login').classList.add('open');setTimeout(()=>$('pw-in').focus(),50)}
-function logout(){admin=false;localStorage.removeItem('zv_admin');applyAdmin();if(tab==='kids'||tab==='admin')tab='fees';setTab(tab);toast('Вы вышли из админки')}
+async function logout(){admin=false;sbSession=null;try{await sb.auth.signOut()}catch(e){}applyAdmin();if(tab==='kids'||tab==='admin')tab='fees';setTab(tab);toast('Вы вышли из админки')}
 
 function renderAll(){renderHeader();renderFees();renderExp();renderTot();if(admin)renderKids();loadStats()}
 function renderHeader(){const t=totals();$('h-bal').textContent=fmt(t.bal);$('h-col').textContent=fmt(t.col);$('h-exp').textContent=fmt(t.exp);
@@ -298,7 +310,7 @@ function renderFees(){
  const q=ro?'':($('search').value||'').trim().replace(/https?:\/\/\S+/gi,'').trim().toLowerCase();
  let rows=D.children.filter(c=>!q||c.n.toLowerCase().includes(q));
  if(!D.children.length&&!D.collections.length){$('fees-table-wrap').innerHTML='<div class="empty">Сборов пока нет.</div>';$('fees-cards').innerHTML='';return}
- let html='<table><tr><th class="name">Ребёнок</th>'+D.collections.map((c,i)=>'<th class="ch"'+(ro?'':' onclick="openColl('+i+')"')+'">Сбор '+c.d+' ('+nfmt(c.a)+' ₽)</th>').join('')+'<th>Внесено</th><th>Долг</th></tr>';
+ let html='<table><tr><th class="name">Ребёнок</th>'+D.collections.map((c,i)=>'<th class="ch"'+(ro?'':' onclick="openColl('+i+')"')+'">Сбор '+esc(c.d)+' ('+nfmt(c.a)+' ₽)</th>').join('')+'<th>Внесено</th><th>Долг</th></tr>';
  rows.forEach(c=>{
   const got=c.p.reduce((a,b)=>a+(b||0),0);const debt=debtOf(c);
   html+='<tr><td class="name">'+esc(c.n)+'</td>'+D.collections.map((col,j)=>{
@@ -315,7 +327,7 @@ function renderFees(){
  rows.forEach(c=>{const debt=debtOf(c);
   ch+='<div class="mcard"><div class="nm">'+esc(c.n)+(debt>0?'<span class="badge bad">Долг '+nfmt(debt)+' ₽</span>':(D.collections.length?'<span class="badge ok">Всё сдано</span>':''))+'</div>';
   D.collections.forEach((col,j)=>{const v=(c.p||[])[j]||0;
-   ch+='<div class="mrow"><span class="lbl">Сбор '+col.d+' ('+nfmt(col.a)+' ₽)</span><span class="cell '+(v?'p':'z')+'"'+(ro?'':' onclick="openCell(\''+esc(c.n)+'\','+j+')"')+'>'+(v?nfmt(v):'—')+'</span></div>';
+   ch+='<div class="mrow"><span class="lbl">Сбор '+esc(col.d)+' ('+nfmt(col.a)+' ₽)</span><span class="cell '+(v?'p':'z')+'"'+(ro?'':' onclick="openCell(\''+esc(c.n)+'\','+j+')"')+'>'+(v?nfmt(v):'—')+'</span></div>';
   });
   ch+='</div>';
  });
@@ -369,7 +381,7 @@ function addExpense(){const n=$('ex-name').value.trim(),d=$('ex-date').value.tri
 function delExpense(i){if(!confirm('Удалить расход «'+D.expenses[i].n+'»?'))return;pushUndo();D.expenses.splice(i,1);persist();renderAll()}
 function addKid(){const n=$('kid-name').value.trim();if(!n)return;pushUndo();D.children.push({n,p:D.collections.map(()=>0)});$('kid-name').value='';persist();renderAll()}
 function delKid(i){if(!confirm('Удалить ребёнка «'+D.children[i].n+'»?'))return;pushUndo();D.children.splice(i,1);persist();renderAll()}
-function resetAll(){if(!confirm('Точно стереть ВСЕ данные? Сначала сделайте резервную копию!'))return;pushUndo();forceEmpty=true;D={collections:[],children:[],expenses:[],pw:D.pw,def:D.def};persist();renderAll()}
+function resetAll(){if(!confirm('Точно стереть ВСЕ данные? Сначала сделайте резервную копию!'))return;pushUndo();forceEmpty=true;D={collections:[],children:[],expenses:[],def:D.def};persist();renderAll()}
 
 function undo(){if(!undoStack.length){toast('Нечего отменять');return}D=undoStack.pop();persist();renderAll();toast('Действие отменено')}
 
@@ -398,17 +410,19 @@ function backupFile(){
 function restoreFile(inp){
  const f=inp.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const j=JSON.parse(r.result);const p=j.payload||j;if(!p.children||!p.collections)throw 0;
-  pushUndo();D=Object.assign({pw:null,def:500},p);persist();renderAll();toast('Копия загружена');
+  pushUndo();D=cleanD(p);persist();renderAll();toast('Копия загружена');
  }catch(e){toast('Не похоже на резервную копию')}};
  r.readAsText(f);inp.value='';
 }
-function changePass(){
- const v=prompt('Новый пароль администратора (пусто — оставить как есть):');
- if(v===null)return;const cur=(D.pw||'zvezdochka');
- const old=prompt('Текущий пароль:');if(old===null)return;
- if(old!==cur){toast('Неверный текущий пароль');return}
+async function changePass(){
+ if(!sbSession){toast('Сначала войдите как администратор');return}
+ const cur=prompt('Текущий пароль:');if(cur===null)return;
+ const chk=await sb.auth.signInWithPassword({email:ADMIN_EMAIL,password:cur});
+ if(chk.error){toast('Неверный текущий пароль');return}
+ const v=prompt('Новый пароль (пусто — отмена):');if(v===null)return;
  if(!v.trim()){toast('Пароль не изменён');return}
- pushUndo();D.pw=v.trim();persist();toast('Пароль изменён');
+ const {error}=await sb.auth.updateUser({password:v.trim()});
+ toast(error?('Не удалось сменить пароль: '+error.message):'Пароль изменён');
 }
 
 /* ---------- Supabase ---------- */
@@ -419,7 +433,7 @@ async function loadRemote(){
   if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   if(j.length){rowId=j[0].id;const d=j[0].data;
-   if(d&&d.children)D=Object.assign({pw:null,def:500},d);
+   if(d&&d.children)D=cleanD(d);
   }
   badge(true,'☁ База: сохранено в Supabase');
   return true;
@@ -440,8 +454,8 @@ async function saveRemote(){
  try{
   const body=JSON.stringify({data:D});
   let r;
-  if(rowId!=null){r=await fetch(SUPA+'/zvezdochka?id=eq.'+rowId,{method:'PATCH',headers:HDRS,body})}
-  else{r=await fetch(SUPA+'/zvezdochka',{method:'POST',headers:Object.assign({'Prefer':'return=representation'},HDRS),body:JSON.stringify({data:D})});
+  if(rowId!=null){r=await fetch(SUPA+'/zvezdochka?id=eq.'+rowId,{method:'PATCH',headers:authHdrs(),body})}
+  else{r=await fetch(SUPA+'/zvezdochka',{method:'POST',headers:Object.assign({'Prefer':'return=representation'},authHdrs()),body:JSON.stringify({data:D})});
    const j=await r.json().catch(()=>[]);if(j&&j[0]&&j[0].id)rowId=j[0].id;
   }
   if(!r.ok)throw new Error('HTTP '+r.status);
@@ -518,8 +532,8 @@ async function refreshAll(){
 
 /* ---------- Старт ---------- */
 (async function init(){
- try{const s=JSON.parse(localStorage.getItem('zv_data')||'null');if(s&&s.children)D=Object.assign({pw:null,def:500},s)}catch(e){}
- admin=localStorage.getItem('zv_admin')==='1';
+ try{const s=JSON.parse(localStorage.getItem('zv_data')||'null');if(s&&s.children)D=cleanD(s)}catch(e){}
+ try{const {data}=await sb.auth.getSession();if(data&&data.session){sbSession=data.session;admin=true}}catch(e){}
  applyAdmin();setTab('fees');
  const ok=await loadRemote();
  if(ok){persist()}
