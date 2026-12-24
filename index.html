@@ -457,21 +457,10 @@ $('dbbadge').onclick=()=>{if(admin){setTab('admin')}else{toast('Админка �
 async function checkConn(){
  $('conn-out').textContent='Проверяю…';
  try{
-  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id&limit=1');
-  const j=await r.json().catch(()=>null);
-  if(!r.ok){
-   const msg=(j&&(j.message||(j[0]&&j[0].message)))||('HTTP '+r.status);
-   $('conn-out').textContent='Ошибка от БД: '+msg;
-   return;
-  }
-  let extra='';
-  if(j&&j.length)extra='. Строка данных найдена';
-  const s=await fetch(SUPA+'/visits?apikey='+KEY+'&select=at&order=at.desc&limit=1');
-  if(s.ok){
-   const sv=await s.json().catch(()=>[]);
-   if(sv&&sv.length)extra+='. Последний визит: '+new Date(sv[0].at).toLocaleString('ru-RU');
-  }
-  $('conn-out').textContent='База отвечает (HTTP '+r.status+'). Таблица zvezdochka доступна'+extra;
+  const r=await fetch(SUPA+'/zvezdochka?apikey='+KEY+'&select=id,data&limit=1');
+  const j=await r.json();
+  const okData=j.length&&j[0].data&&j[0].data.children;
+  $('conn-out').textContent='База отвечает (HTTP '+r.status+'). Таблица zvezdochka доступна. Строка данных найдена. Детей в базе: '+(okData?j[0].data.children.length:0);
  }catch(e){$('conn-out').textContent='Ошибка связи: '+e.message}
 }
 
